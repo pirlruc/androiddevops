@@ -27,7 +27,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@b1cf0dead2b1a501bf1433fe72cdbbdad4e9132d
     with:
       dockerfile: docker/android-maestro/Dockerfile
       working_directory: .
@@ -42,7 +42,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@b1cf0dead2b1a501bf1433fe72cdbbdad4e9132d
     with:
       context: docker/android-maestro
       dockerfile: docker/android-maestro/Dockerfile
@@ -62,7 +62,7 @@ jobs:
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@b1cf0dead2b1a501bf1433fe72cdbbdad4e9132d
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-android-maestro
@@ -80,7 +80,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@b1cf0dead2b1a501bf1433fe72cdbbdad4e9132d
     with:
       context: docker/android-maestro
       dockerfile: docker/android-maestro/Dockerfile
