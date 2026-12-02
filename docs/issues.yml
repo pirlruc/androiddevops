@@ -495,7 +495,7 @@ milestones:
             verification:
               - rg -n COMMONDEVOPS_SCRIPTS .github/workflows/android-release-apk.yml .github/workflows/android-apk-sbom.yml
       - id: AND-PIN-001
-        status: open
+        status: done
         title: Pin commondevops v6.12.0
         overview:
           problem: Bill jobs and self-CI still pin older commondevops tags.
@@ -512,7 +512,7 @@ milestones:
           - CI-018
         tasks:
           - id: AND-PIN-001-T1
-            status: open
+            status: done
             title: Move the commondevops pins
             instructions:
               files:
