@@ -78,3 +78,4 @@ published digest from the 1.10.0 release:
 | android-maestro 1.10.0 linux/amd64 | `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0` |
 
 *Last updated: 2026-11-24 — 1.12.1 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.12.1). The APK bill workflows check out fetch-verified.sh (AND-SBOM-001, epic #72, task #73, closed). 1.12.0 stays. Do not move it. AND-002 stays open and deferred.*
+*Last updated: 2026-12-02 — 1.12.2 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.12.2) on `ba380335`. Every commondevops pin is v6.12.0 (`ff65e7ef`). AND-PIN-001 is done. 1.12.0 and 1.12.1 stay. AND-002 stays open and deferred.*
