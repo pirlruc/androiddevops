@@ -29,6 +29,11 @@ on:
         required: false
         type: string
         default: debugRuntimeClasspath
+      dependencies_task:
+        description: Gradle task that prints the runtime classpath
+        required: false
+        type: string
+        default: :app:dependencies
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private
@@ -103,11 +108,12 @@ jobs:
         env:
           APK_PATH: ${{ inputs.apk_path }}
           GRADLE_CONFIGURATION: ${{ inputs.gradle_configuration }}
+          DEPENDENCIES_TASK: ${{ inputs.dependencies_task }}
           COMMONDEVOPS_SCRIPTS: ${{ github.workspace }}/.commondevops/scripts
         run: |
           set -euo pipefail
           export DEPS_FILE="${RUNNER_TEMP}/runtime-classpath.txt"
-          ./gradlew --no-daemon :app:dependencies \
+          ./gradlew --no-daemon "${DEPENDENCIES_TASK}" \
             --configuration "${GRADLE_CONFIGURATION}" \
             --console=plain > "${DEPS_FILE}"
           bash .androiddevops/scripts/run-osv-sbom.sh "${APK_PATH}"
