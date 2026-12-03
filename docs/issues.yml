@@ -523,3 +523,39 @@ milestones:
                 - .github/workflows/android-maestro-image.yml
             verification:
               - rg -n "ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0" .github/workflows
+
+      - id: AND-UI-001
+        status: open
+        title: Add the UI and SDK checks the packs now name
+        decision: >-
+          In the context of an Android caller, facing screenshot and
+          compatibility checks the packs name and this repo does not run,
+          we decided to add those jobs, to achieve a caller that can require
+          them, accepting a scheduled trial of an experimental driver.
+        overview:
+          problem: >-
+            Compose screenshots, compose lint, binary compatibility, and
+            host sanitizers are named by the packs and missing here.
+          goal: >-
+            A Roborazzi verify job, compose-lint in the guardrail checks,
+            a BCV apiCheck, a CheckJNI and host-sanitizer job, and a
+            scheduled trial of the experimental Bombadil Android driver.
+        acceptance_criteria:
+          - The epic names Roborazzi, compose-lint, apiCheck, and CheckJNI
+          - The Bombadil driver trial is scheduled and marked experimental
+        guardrail_refs:
+          - CUI-TEST-001
+          - CUI-LINT-001
+          - KT-API-006
+          - JNI-BUILD-001
+        tasks:
+          - id: AND-UI-001-T1
+            status: open
+            title: Design the jobs
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - The design names the Roborazzi verify job
+            guardrail_refs:
+              - CUI-TEST-001
