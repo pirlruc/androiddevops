@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `android-apk-sbom` takes `dependencies_task` so a caller whose application module is not `:app` can print that module's runtime classpath.
+- Called MobSF and APK SBOM jobs use the run id in their concurrency group. `github.workflow` is the caller name, so two calls from one workflow were cancelling each other.
 
 ## [1.12.2] - 2026-11-26
 

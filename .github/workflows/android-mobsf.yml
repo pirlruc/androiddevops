@@ -30,10 +30,15 @@ on:
 
 permissions: {}
 
-# CI-002
+# CI-002. github.workflow is the caller, so two reusable jobs in one
+# workflow share a group and cancel each other. A call keys off the run.
+# The caller workflow cancels a superseded run.
 concurrency:
-  group: ${{ format('{0}-{1}', github.workflow, github.ref) }}
-  cancel-in-progress: true
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Android MobSF (reusable)'
+        && format('dispatch-{0}-{1}', github.workflow, github.ref)
+        || format('call-android-mobsf-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Android MobSF (reusable)' }}
 
 jobs:
   mobsf:
