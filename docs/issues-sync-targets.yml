@@ -30,3 +30,5 @@ milestones:
     description: Remaining modernization gaps
   - name: Native dependency checkout
     description: vcpkg checkout for a private native registry
+  - name: Wave 6
+    description: Adopt wave 6 shared workflow updates

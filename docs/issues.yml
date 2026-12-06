@@ -559,3 +559,129 @@ milestones:
               - The design names the Roborazzi verify job
             guardrail_refs:
               - CUI-TEST-001
+
+  - name: Wave 6
+    status: open
+    epics:
+      - id: AND-OPS-001
+        status: open
+        title: Adopt wave 6 shared workflow updates
+        overview:
+          problem: >-
+            Workflows still pin [commondevops v6.12.0](https://github.com/pirlruc/commondevops/tree/v6.12.0)
+            and [containerdevops 6.8.0](https://github.com/pirlruc/containerdevops/tree/6.8.0),
+            ops-repo-ci callers do not enable schedule liveness or workflow
+            policy checks, three reusable workflows key concurrency on
+            github.run_id (CI-058), android-maestro-image passes the deprecated
+            scripts_ref input to common-release-digests, and six reusable
+            workflows pass bare inputs.scripts_ref to actions/checkout
+            (CodeQL untrusted-checkout heuristic).
+          goal: >-
+            Consolidate all workflow pins on
+            [commondevops v6.18.1](https://github.com/pirlruc/commondevops/tree/v6.18.1)
+            and [containerdevops 6.15.0](https://github.com/pirlruc/containerdevops)
+            or later, enable schedule liveness and workflow policy gates with
+            compliant reusable concurrency groups, drop deprecated scripts_ref
+            from common-release-digests, and harden reusable scripts_ref
+            checkouts with fallback to github.sha.
+        decision: >-
+          In the context of androiddevops self-CI, image publishing, and
+          reusable Android workflows, facing wave 6 pin drift, missing workflow
+          policy and schedule liveness checks, github.run_id concurrency groups,
+          a deprecated common-release-digests input, and bare scripts_ref
+          checkouts, we decided to adopt
+          [commondevops v6.18.1](https://github.com/pirlruc/commondevops/tree/v6.18.1)
+          and [containerdevops 6.15.0](https://github.com/pirlruc/containerdevops)
+          or later in one coordinated wave, to achieve a single CI-034 pin per
+          ops host, automated CI-025 and CI-058 workflow policy enforcement,
+          reliable REL-PUB-005 release digest write-back, and CodeQL-clean
+          reusable checkouts, accepting that the
+          [containerdevops](https://github.com/pirlruc/containerdevops) pin
+          waits for tag 6.15.0 and that callers will need a new release tag
+          to pick up the hardened reusable workflows.
+        acceptance_criteria:
+          - Every https://github.com/pirlruc/commondevops uses, scripts_ref, and checkout ref pins v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31)
+          - Every https://github.com/pirlruc/containerdevops uses and scripts_ref pins 6.15.0 or later carrying the release-digests fix
+          - ops-repo-ci callers in devops-ci.yml and security.yml set check_schedule_liveness and check_workflow_policy to true with job-level actions read
+          - Reusable workflows in android-apk-sbom.yml, android-jvm-fuzz.yml, and android-mobsf.yml no longer use github.run_id in concurrency.group and pass CI-058 and CI-025
+          - android-maestro-image.yml release-digests omits the deprecated scripts_ref input and records per-image release digest sections (REL-PUB-005)
+          - All six reusable workflows checking out scripts_ref use inputs.scripts_ref || github.sha
+        guardrail_refs:
+          - CI-034
+          - CI-018
+          - CI-025
+          - CI-058
+          - CI-037
+          - REL-PUB-005
+        tasks:
+          - id: AND-OPS-001-T1
+            status: open
+            title: Re-pin shared ops workflow callers to v6.18.1 and 6.15.0 or later
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+                - .github/workflows/security.yml
+                - .github/workflows/android-maestro-image.yml
+                - .github/workflows/android-apk-sbom.yml
+                - .github/workflows/android-release-apk.yml
+                - docs/workflows.md
+                - docs/ai-agent-handoff.md
+            verification:
+              - "rg -n 'ff65e7efbb7eea67bd659f886db0adb399f3a3f5|ae9dbee9e4537bd3a0b533de3bad011cb44b201e' .github/workflows && exit 1 || true"
+              - "rg -n 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31' .github/workflows/devops-ci.yml .github/workflows/security.yml .github/workflows/android-maestro-image.yml .github/workflows/android-apk-sbom.yml .github/workflows/android-release-apk.yml"
+              - actionlint .github/workflows/*.yml
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-034
+              - CI-018
+          - id: AND-OPS-001-T2
+            status: open
+            title: Enable schedule liveness and workflow policy gates and fix reusable concurrency groups
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+                - .github/workflows/security.yml
+                - .github/workflows/android-apk-sbom.yml
+                - .github/workflows/android-jvm-fuzz.yml
+                - .github/workflows/android-mobsf.yml
+            verification:
+              - "rg -n 'check_schedule_liveness: true' .github/workflows/devops-ci.yml .github/workflows/security.yml"
+              - "rg -n 'check_workflow_policy: true' .github/workflows/devops-ci.yml .github/workflows/security.yml"
+              - "rg -n 'github\\.run_id' .github/workflows && exit 1 || true"
+              - actionlint .github/workflows/*.yml
+              - zizmor --min-severity=low .github/workflows
+            guardrail_refs:
+              - CI-058
+              - CI-025
+              - CI-002
+          - id: AND-OPS-001-T3
+            status: open
+            title: Remove deprecated scripts_ref from android-maestro-image release-digests job
+            instructions:
+              files:
+                - .github/workflows/android-maestro-image.yml
+            verification:
+              - "awk '/^  release-digests:/,0' .github/workflows/android-maestro-image.yml | rg -q 'scripts_ref' && exit 1 || true"
+              - actionlint .github/workflows/android-maestro-image.yml
+            guardrail_refs:
+              - REL-PUB-005
+              - CI-034
+          - id: AND-OPS-001-T4
+            status: open
+            title: Guard reusable workflow scripts_ref checkouts with github.sha fallback
+            instructions:
+              files:
+                - .github/workflows/android-apk-sbom.yml
+                - .github/workflows/android-codeql.yml
+                - .github/workflows/android-emulator.yml
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/android-mobsf.yml
+                - .github/workflows/android-release-apk.yml
+            verification:
+              - "rg -n 'ref: \\$\\{\\{ inputs\\.scripts_ref \\}\\}' .github/workflows && exit 1 || true"
+              - "rg -n 'ref: \\$\\{\\{ inputs\\.scripts_ref \\|\\| github\\.sha \\}\\}' .github/workflows/android-apk-sbom.yml .github/workflows/android-codeql.yml .github/workflows/android-emulator.yml .github/workflows/android-gradle-ci.yml .github/workflows/android-mobsf.yml .github/workflows/android-release-apk.yml"
+              - actionlint .github/workflows/*.yml
+              - zizmor --min-severity=low .github/workflows
+            guardrail_refs:
+              - CI-037
+              - CI-034
