@@ -26,6 +26,9 @@ jobs:
 Every workflow takes `scripts_ref` (required, 40 hex characters) and the optional
 secret `checkout_token`, except `android-jvm-fuzz.yml` and `android-jni-checks.yml`.
 Those two run only the caller's own build and take neither.
+A job that checks out the androiddevops scripts reads the commit of its own
+workflow file (`job.workflow_sha`, which is the `uses:` pin), fails unless
+`scripts_ref` names that same commit, and checks out that commit (CI-034).
 
 Every reusable workflow also takes `concurrency_suffix` (default empty). Its
 concurrency group is the workflow name, `github.workflow`, `github.ref`, and that

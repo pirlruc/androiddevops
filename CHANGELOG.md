@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - README pins the 1.14.0 `android-maestro` index digest.
 
+### Security
+
+- Every reusable workflow that checks out the androiddevops scripts now fails unless `scripts_ref` is the `uses:` pin, read from `job.workflow_sha`, and checks out that commit. Before, any 40-character SHA was accepted, so the scripts could come from another revision, such as a commit reachable only from a fork pull request. A caller that follows CI-034 passes unchanged. This also closes the CodeQL `actions/untrusted-checkout/medium` alerts on those checkouts (AND-CQL-001).
+
 ## [1.14.0] - 2026-12-23
 
 ### Changed
