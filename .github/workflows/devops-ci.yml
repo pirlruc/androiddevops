@@ -61,6 +61,9 @@ jobs:
       check_workflow_policy: true
       check_workflow_jobs: true
       pinned_link_lint: true
+      # A pin that stays behind the newest release for 14 days fails (CI-070).
+      nested_pin_repos: pirlruc/commondevops pirlruc/containerdevops
+      nested_pin_max_days: 14
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
