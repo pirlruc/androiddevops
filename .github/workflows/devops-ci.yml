@@ -44,9 +44,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       shell_scripts: scripts/*.sh
       ruff_paths: >-
         scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
@@ -60,6 +60,7 @@ jobs:
       check_schedule_liveness: true
       check_workflow_policy: true
       check_workflow_jobs: true
+      check_vendored_copies: true
       pinned_link_lint: true
       # A pin that stays behind the newest release for 14 days fails (CI-070).
       nested_pin_repos: pirlruc/commondevops pirlruc/containerdevops
@@ -71,9 +72,9 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       # The checker of the pin judges the pull request, not the copy in it (CI-034).
       pinned_script: true
 
@@ -82,10 +83,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -95,10 +96,10 @@ jobs:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       vendored_dir: scripts
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -107,7 +108,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       languages: python,actions
 
@@ -118,7 +119,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       image_paths: docker/
 
@@ -164,7 +165,7 @@ jobs:
         with:
           persist-credentials: false
       # Two fixtures carry a wrapper. Fewer found fails closed (CI-035).
-      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           min-wrapper-count: 2
 
@@ -214,7 +215,7 @@ jobs:
           name: fuzz-artifacts
           path: ${{ runner.temp }}/fuzz-artifacts
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 
   # One required check for every other job (CI-032, CI-044). A skipped job
   # passes, so a Dependabot pull request can still merge.
@@ -232,6 +233,6 @@ jobs:
       - wrappers
       - fuzz
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

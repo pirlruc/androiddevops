@@ -140,6 +140,9 @@ scan never passes without its semgrep rules.
 | `assemble_task` | `:app:assembleDebug` | Task that produces the APK |
 | `apk_path` | `app/build/outputs/apk/debug/app-debug.apk` | APK passed to the bill |
 | `gradle_configuration` | `debugRuntimeClasspath` | Configuration printed for the bill |
+| `dependencies_task` | `:app:dependencies` | Task that prints the classpath |
+| `validate_wrapper` | `true` | Run wrapper validation before Gradle (KT-BUILD-003) |
+| `pre_command` | empty | Shell command after checkout, before the wrapper validation and Gradle |
 
 osv-scanner 2.6.0 is pinned by SHA-256. High and critical findings fail.
 
@@ -173,15 +176,21 @@ in the environment. Keep this workflow off pull requests.
 | `gradle_configuration` | `releaseRuntimeClasspath` | Configuration printed for the bill |
 | `sbom_name` | `app-release.cdx.json` | Bill file name inside the artifact |
 | `allow_unsigned` | `false` | When false, empty keystore secrets fail the job |
+| `apk_dir` | `app/build/outputs/apk/release` | Folder with the APK. Set it when `gradle_task` builds another module or flavor |
+| `dependencies_task` | `:app:dependencies` | Task that prints the classpath for the bill |
+| `validate_wrapper` | `true` | Run wrapper validation before Gradle, so an unknown wrapper jar never sees the keystore secrets (KT-BUILD-003) |
+| `pre_command` | empty | Shell command after checkout, before the wrapper validation and Gradle |
 
 Signing secrets, all or none: `keystore_base64`, `keystore_password`,
 `key_alias`, `key_password`. The step appends them to `gradle.properties`
 and restores that file when it exits. They are not Gradle command arguments.
-The keystore file is removed when the step exits. A signed build must
-produce `app-release.apk`. Gradle dependency cache is off on this job.
+The keystore file is removed when the step exits. Every APK in `apk_dir` must
+pass `apksigner verify` with the certificate of the release key, so an unsigned
+or debug-signed APK fails, whatever its file name is. `scripts/assemble-release.sh`
+and `scripts/verify-release-apk.sh` do this. Gradle dependency cache is off on this job.
 
 Pass that artifact name to
-[common-release](https://github.com/pirlruc/commondevops/blob/v6.31.0/.github/workflows/common-release.yml)
+[common-release](https://github.com/pirlruc/commondevops/blob/v6.33.0/.github/workflows/common-release.yml)
 `release_artifact` from a later job in the same run. common-release writes the
 `.sha256` files. The caller job cannot set `environment` on this workflow; the
 `environment` input is what selects it.
@@ -197,8 +206,8 @@ when a GitHub Release is published.
 | `publish` | `false` | `workflow_dispatch` only. Also pushes the image |
 
 The release event publishes without that input. Docker Hub is skipped.
-`containerdevops` is pinned at tag 6.26.0 (`3c61eb4`) and the release digest
-job at commondevops v6.31.0 (`080d079`). The image is linux/amd64. The scan
+`containerdevops` is pinned at tag 6.27.0 (`ddad4e9`) and the release digest
+job at commondevops v6.33.0 (`f7932e7`). The image is linux/amd64. The scan
 job is blocking and reads `docker/android-maestro/.trivyignore.yaml`.
 `publish` needs `build` and `scan`, so a failed lint or scan publishes
 nothing. The build, scan, and publish jobs skip a Dependabot or fork pull

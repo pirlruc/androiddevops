@@ -9,7 +9,7 @@ set -euo pipefail
 
 # Keep in step with the containerdevops pin in android-maestro-image.yml.
 CDO_REPO="https://github.com/pirlruc/containerdevops.git"
-CDO_SHA="3c61eb4aecb95e65638d79f125a109e4bfba20b9" # 6.26.0
+CDO_SHA="ddad4e921bbc52089d9b18ca6f1886cf6a3065ef" # 6.27.0
 IMAGE="${1:-android-maestro:local}"
 
 if [ -z "${DOCKER_HOST:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then

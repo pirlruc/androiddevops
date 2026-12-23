@@ -24,9 +24,9 @@ jobs:
       packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       # The ignore file is the one the build uses (CI-047). Its content moves
       # with the image branch (DOCKER-SEC-001).
       rescans: |
@@ -50,7 +50,18 @@ jobs:
         package: [android-maestro]
     permissions:
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       package: ${{ matrix.package }}
-      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+
+  # One issue for an image base within 90 days of its end of life (AND-EOLBASE-001).
+  eol:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      product: eclipse-temurin
+      versions_file: docker/android-maestro/Dockerfile
+      versions_pattern: 'eclipse-temurin:(\d+)-'

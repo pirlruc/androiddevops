@@ -7,9 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-23
+
 ### Changed
 
 - README and the `maestro_image` default of `android-emulator.yml` pin the 1.15.1 `android-maestro` index digest (CI-062).
+- `android-gradle-ci.yml` and the fuzz job of the self-CI keep their artifacts for 1 day, down from 7 (CI-041).
+- `github/codeql-action` 4.39.7 and `gradle/actions` 6.5.0 in every workflow.
+- Pins commondevops v6.33.0 and containerdevops 6.27.0. The seven files of the suppression checker are the copies of that release, and `check_vendored_copies` compares them on each pull request.
+
+### Stricter gates
+
+- `android-apk-sbom.yml` and `android-release-apk.yml` run `gradle/actions/wrapper-validation` before the first Gradle call. A caller whose wrapper jar is not a published Gradle release now fails. `validate_wrapper: false` turns it off (KT-BUILD-003, AND-WRAPVAL-001).
+- `android-release-apk.yml` runs `apksigner verify` on each APK of a build with a keystore and compares the certificate with the release key. Before, it only looked for a file named `app-release.apk` (AND-RELEASEAPK-001).
+
+### Added
+
+- `android-release-apk.yml` takes `apk_dir` and `dependencies_task`, for an application module other than `:app`. Both workflows take `pre_command`.
+- The weekly security run opens an issue when the Java release of the `android-maestro` base is within 90 days of its end of life (AND-EOLBASE-001).
+- The caller harness has cases for both workflows, with a changed wrapper jar that must fail.
+
+### Fixed
+
+- `android-release-apk.yml` added the signing properties to `gradle.properties` without checking its last line. In a file without a final newline, the last property and the keystore path became one line.
 
 ## [1.15.1] - 2026-12-23
 

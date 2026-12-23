@@ -62,6 +62,26 @@ on:
         required: false
         type: boolean
         default: false
+      apk_dir:
+        description: Folder with the APK of gradle_task, relative to the caller repo
+        required: false
+        type: string
+        default: app/build/outputs/apk/release
+      dependencies_task:
+        description: Gradle task that prints the runtime classpath
+        required: false
+        type: string
+        default: :app:dependencies
+      validate_wrapper:
+        description: Run gradle/actions/wrapper-validation before Gradle
+        required: false
+        type: boolean
+        default: true
+      pre_command:
+        description: Shell command run after checkout, before the wrapper validation and Gradle. Empty skips.
+        required: false
+        type: string
+        default: ""
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private
@@ -125,66 +145,7 @@ jobs:
           fi
           echo "pin=${pin}" >> "${GITHUB_OUTPUT}"
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ inputs.java_version }}
-
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-
-      - name: Assemble the release APK
-        env:
-          GRADLE_TASK: ${{ inputs.gradle_task }}
-          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
-          KEYSTORE_BASE64: ${{ secrets.keystore_base64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.keystore_password }}
-          KEY_ALIAS: ${{ secrets.key_alias }}
-          KEY_PASSWORD: ${{ secrets.key_password }}
-        run: |
-          set -euo pipefail
-          ks="${RUNNER_TEMP}/release.jks"
-          umask 077
-          trap 'rm -f "${ks}"' EXIT
-          if [[ -z "${KEYSTORE_BASE64}" ]]; then
-            if [[ "${ALLOW_UNSIGNED}" != "true" ]]; then
-              echo "::error::keystore secrets are empty; set allow_unsigned to publish an unsigned APK"
-              exit 1
-            fi
-          elif [[ -z "${KEYSTORE_PASSWORD}" || -z "${KEY_ALIAS}" || -z "${KEY_PASSWORD}" ]]; then
-            echo "::error::keystore_base64 is set but alias or a password is empty"
-            exit 1
-          else
-            echo "${KEYSTORE_BASE64}" | base64 -d > "${ks}"
-          fi
-          props="gradle.properties"
-          backup=""
-          if [[ -n "${KEYSTORE_BASE64}" ]]; then
-            # Gradle does not see org.gradle.project.* names that contain dots
-            # when they are environment variables. A properties file does, and
-            # it keeps the passwords off the Gradle command line.
-            for value in "${KEYSTORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}"; do
-              # shellcheck disable=SC1003
-              if [[ "${value}" == *$'\n'* || "${value}" == *'#'* || "${value}" == *'\'* ]]; then
-                echo "::error::a signing secret contains a newline, hash, or backslash"
-                exit 1
-              fi
-            done
-            if [[ -f "${props}" ]]; then
-              backup="$(mktemp)"
-              cp "${props}" "${backup}"
-            fi
-            trap 'rm -f "${ks}"; if [[ -n "${backup}" ]]; then mv "${backup}" gradle.properties; else rm -f gradle.properties; fi' EXIT
-            {
-              echo "android.injected.signing.store.file=${ks}"
-              echo "android.injected.signing.store.password=${KEYSTORE_PASSWORD}"
-              echo "android.injected.signing.key.alias=${KEY_ALIAS}"
-              echo "android.injected.signing.key.password=${KEY_PASSWORD}"
-            } >> "${props}"
-          fi
-          ./gradlew --no-daemon "${GRADLE_TASK}"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: inputs.sbom
         with:
           repository: pirlruc/androiddevops
           ref: ${{ steps.self.outputs.pin }}
@@ -195,11 +156,49 @@ jobs:
             scripts
           sparse-checkout-cone-mode: false
 
+      - name: Pre-command
+        if: inputs.pre_command != ''
+        env:
+          PRE_COMMAND: ${{ inputs.pre_command }}
+        run: bash -c "${PRE_COMMAND}"
+
+      # KT-BUILD-003: the wrapper jar of the caller runs in this job.
+      - name: Gradle wrapper validation
+        if: inputs.validate_wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java_version }}
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Assemble the release APK
+        id: assemble
+        env:
+          GRADLE_TASK: ${{ inputs.gradle_task }}
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
+          KEYSTORE_BASE64: ${{ secrets.keystore_base64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.keystore_password }}
+          KEY_ALIAS: ${{ secrets.key_alias }}
+          KEY_PASSWORD: ${{ secrets.key_password }}
+        run: bash .androiddevops/scripts/assemble-release.sh
+
+      - name: Require the APK and its signature
+        id: apk
+        env:
+          APK_DIR: ${{ inputs.apk_dir }}
+          CERTIFICATE: ${{ steps.assemble.outputs.certificate }}
+        run: |
+          set -euo pipefail
+          bash .androiddevops/scripts/verify-release-apk.sh "${APK_DIR}" "${CERTIFICATE}" >> "${GITHUB_OUTPUT}"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: inputs.sbom
         with:
           repository: pirlruc/commondevops
-          ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+          ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .commondevops
@@ -212,39 +211,26 @@ jobs:
         env:
           GRADLE_CONFIGURATION: ${{ inputs.gradle_configuration }}
           SBOM_NAME: ${{ inputs.sbom_name }}
-          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
+          DEPENDENCIES_TASK: ${{ inputs.dependencies_task }}
+          APK: ${{ steps.apk.outputs.apk }}
+          APK_DIR: ${{ inputs.apk_dir }}
           COMMONDEVOPS_SCRIPTS: ${{ github.workspace }}/.commondevops/scripts
         run: |
           set -euo pipefail
-          if [[ "${ALLOW_UNSIGNED}" == "true" ]]; then
-            apk="$(find app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)"
-          else
-            apk="app/build/outputs/apk/release/app-release.apk"
-          fi
-          if [[ -z "${apk}" || ! -f "${apk}" ]]; then
-            echo "::error::assemble did not produce the expected APK"
-            exit 1
-          fi
           export DEPS_FILE="${RUNNER_TEMP}/runtime-classpath.txt"
-          ./gradlew --no-daemon :app:dependencies \
+          ./gradlew --no-daemon "${DEPENDENCIES_TASK}" \
             --configuration "${GRADLE_CONFIGURATION}" \
             --console=plain > "${DEPS_FILE}"
-          bash .androiddevops/scripts/run-osv-sbom.sh "${apk}"
+          bash .androiddevops/scripts/run-osv-sbom.sh "${APK}"
           cp "${TMPDIR:-/tmp}/androiddevops-osv-sbom/app.cdx.json" \
-            "app/build/outputs/apk/release/${SBOM_NAME}"
-
-      - name: Require the signed APK
-        if: inputs.allow_unsigned != true
-        run: |
-          set -euo pipefail
-          test -f app/build/outputs/apk/release/app-release.apk
+            "${APK_DIR}/${SBOM_NAME}"
 
       - name: Upload the release APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.artifact_name }}
           path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/*.cdx.json
+            ${{ inputs.apk_dir }}/*.apk
+            ${{ inputs.apk_dir }}/*.cdx.json
           if-no-files-found: error
           retention-days: 1

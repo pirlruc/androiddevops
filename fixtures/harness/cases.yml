@@ -116,7 +116,41 @@ cases:
     github_only: [pass, fail]
     pass: {source_paths: mobsf/pass, concurrency_suffix: pass}
     fail: {source_paths: mobsf/fail, concurrency_suffix: fail}
+  # Both workflows run ./gradlew at the root, so the pre_command moves the fixture
+  # there. The fail case changes the root wrapper jar, which then matches no
+  # published Gradle checksum (KT-BUILD-003). The jar of fixtures/android-app in
+  # the caller stays as it is, so the other calls are not affected.
   android-apk-sbom:
-    why: Needs an assembled APK and the Android Gradle plugin. The fixture is a JVM project.
+    github_only: [pass, fail]
+    pass: {pre_command: cp -R android-app/. ., concurrency_suffix: pass}
+    fail: {pre_command: cp -R android-app/. . && echo x >> gradle/wrapper/gradle-wrapper.jar, concurrency_suffix: fail}
+  # The harness has no keystore secrets. "default" builds unsigned and checks the
+  # wrapper; "unsigned" has no allow_unsigned in its fail call, so the empty keystore
+  # fails it. scripts/tests/test_release_apk.py covers the signature check.
   android-release-apk:
-    why: Needs an Android app with a signing configuration and an environment with keystore secrets.
+    modes:
+      default:
+        github_only: [pass, fail]
+        pass:
+          pre_command: cp -R android-app/. .
+          allow_unsigned: true
+          artifact_name: harness-release-pass
+          concurrency_suffix: default-pass
+        fail:
+          pre_command: cp -R android-app/. . && echo x >> gradle/wrapper/gradle-wrapper.jar
+          allow_unsigned: true
+          artifact_name: harness-release-fail
+          concurrency_suffix: default-fail
+      unsigned:
+        github_only: [pass, fail]
+        pass:
+          pre_command: cp -R android-app/. .
+          allow_unsigned: true
+          sbom: false
+          artifact_name: harness-unsigned-pass
+          concurrency_suffix: unsigned-pass
+        fail:
+          pre_command: cp -R android-app/. .
+          sbom: false
+          artifact_name: harness-unsigned-fail
+          concurrency_suffix: unsigned-fail
