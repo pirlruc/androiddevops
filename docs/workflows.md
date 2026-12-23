@@ -23,8 +23,9 @@ jobs:
       checkout_token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Every workflow takes `scripts_ref` (required, 40 hex characters, except
-`android-jvm-fuzz.yml`) and the optional secret `checkout_token`.
+Every workflow takes `scripts_ref` (required, 40 hex characters) and the optional
+secret `checkout_token`, except `android-jvm-fuzz.yml` and `android-jni-checks.yml`.
+Those two run only the caller's own build and take neither.
 
 Every reusable workflow also takes `concurrency_suffix` (default empty). Its
 concurrency group is the workflow name, `github.workflow`, `github.ref`, and that
@@ -56,8 +57,47 @@ and artifact name.
 | `cache_restore_key` | empty | Optional `restore-keys` prefix |
 | `pre_command` | empty | Shell after the SDK install and cache restore. `command_token` is exported as `GUARDRAILS_READ_TOKEN` |
 | `post_command` | empty | Shell after Gradle |
+| `quality_mode` | empty | Opt-in gate after `gradle_tasks`: `roborazzi-verify` (`verifyRoborazziDebug`), `compose-lint` (`lintDebug`) or `api-check` (`apiCheck`). Any other value fails (CI-035). A `record*` task is never run, and `quality_task` cannot name one. |
+| `quality_task` | empty | Replaces the task of the mode. A step runs `./gradlew help --task <task>` first and fails when Gradle has no such task. |
+| `upload_reports` | `false` | Upload `report_paths` with `if: always()` |
+| `report_paths` | empty | Newline-separated paths. Empty uses the paths of the mode: roborazzi `**/build/outputs/roborazzi/**` and `**/build/reports/tests/**`, compose-lint `**/build/reports/lint-results-*`, api-check `**/build/api/**` |
+| `report_artifact_name` | `android-quality-reports` | Artifact name of the reports |
+| `timeout_minutes` | `45` | Job timeout |
+
+`api-check` also runs `git diff --exit-code -- ':(glob)**/api/*.api'` after the
+task, so a dump that changed during the run fails (KT-API-005, KT-API-006).
+`roborazzi-verify` covers CUI-TEST-001 and `compose-lint` covers CUI-LINT-001
+when the caller has the `compose-lint-checks` lint in `lintChecks`. The
+goldens are recorded by a developer (`recordRoborazziDebug`) and committed. Every
+input is off by default, so an existing caller sees no change.
 
 `command_token` is an optional secret.
+
+## `android-jni-checks.yml`
+
+JNI-BUILD-001 and JNI-BUILD-002. Two jobs, each with `contents: read`.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `native_dir` | `native` | Directory with `CMakeLists.txt`. The job fails when it is missing or empty |
+| `sanitizers` | `address,undefined` | `-fsanitize` list of the Debug host build |
+| `ctest_args` | empty | Extra `ctest` arguments, for example `-LE failcase` |
+| `jvm_check_task` | empty | Gradle arguments of a JVM test that loads the native library. Empty skips `jvm-checkjni` |
+| `gradle_dir` | `.` | Directory of `gradlew` for `jvm-checkjni` |
+| `java_version` | `17` | Temurin major version of `jvm-checkjni` |
+| `runs_on` | `"ubuntu-24.04"` | JSON value for `runs-on` |
+
+`host-sanitizers` builds with `-fno-sanitize-recover=all`, sets
+`halt_on_error=1` and runs `ctest --no-tests=error`, so a run that finds no test
+fails (CI-035). `jvm-checkjni` sets `JAVA_TOOL_OPTIONS=-Xcheck:jni` and fails on
+a `WARNING in native method` line in the Gradle log. The caller needs `cmake`
+and a C++ compiler on the runner, and its Gradle task builds the library.
+CheckJNI on an emulator is not run here. A caller that boots one runs
+`adb shell setprop dalvik.vm.checkjni true` before its instrumented tests.
+
+`fixtures/android-app` is the test project of this repository: the pass and
+fail variants of every mode above. `-Pfailcase` (or `failcase=true` in
+`gradle.properties`) turns on the failing variant.
 
 ## `android-codeql.yml`
 

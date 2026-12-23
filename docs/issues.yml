@@ -531,18 +531,21 @@ milestones:
           In the context of an Android caller, facing screenshot and
           compatibility checks the packs name and this repo does not run,
           we decided to add those jobs, to achieve a caller that can require
-          them, accepting a scheduled trial of an experimental driver.
+          them, accepting that the trial of the experimental Bombadil driver
+          waits for an Android driver.
         overview:
           problem: >-
             Compose screenshots, compose lint, binary compatibility, and
             host sanitizers are named by the packs and missing here.
           goal: >-
             A Roborazzi verify job, compose-lint in the guardrail checks,
-            a BCV apiCheck, a CheckJNI and host-sanitizer job, and a
-            scheduled trial of the experimental Bombadil Android driver.
+            a BCV apiCheck, and a CheckJNI and host-sanitizer job. The trial
+            of the experimental Bombadil driver is deferred.
         acceptance_criteria:
           - The epic names Roborazzi, compose-lint, apiCheck, and CheckJNI
-          - The Bombadil driver trial is scheduled and marked experimental
+          - android-gradle-ci quality_mode runs roborazzi-verify, compose-lint and api-check, and fails closed on an unknown mode or a missing task
+          - android-jni-checks runs host ASan and UBSan with ctest and a JVM test under -Xcheck:jni
+          - Bombadil v0.9.0 has no Android driver, so its trial is deferred and not scheduled. The web-driver trial was not chosen. Revisit when a release has an Android driver
         guardrail_refs:
           - CUI-TEST-001
           - CUI-LINT-001
@@ -550,13 +553,16 @@ milestones:
           - JNI-BUILD-001
         tasks:
           - id: AND-UI-001-T1
-            status: open
-            title: Design the jobs
+            status: done
+            title: Add the quality modes, the JNI checks workflow and the fixture
             instructions:
               files:
-                - .github/workflows/
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/android-jni-checks.yml
+                - fixtures/android-app
+                - fixtures/harness/cases.yml
             verification:
-              - The design names the Roborazzi verify job
+              - Each mode passes on the pass variant and fails on the fail variant of fixtures/android-app
             guardrail_refs:
               - CUI-TEST-001
 
@@ -725,7 +731,7 @@ milestones:
               - A caller runs two of them in parallel
 
       - id: AND-REQUIRED-001
-        status: open
+        status: done
         title: Block a merge on every failed job and test the workflows from another repository
         overview:
           problem: >-
@@ -760,7 +766,7 @@ milestones:
             verification:
               - check_workflow_jobs passes
           - id: AND-REQUIRED-001-T2
-            status: open
+            status: done
             title: Add the case file for the caller harness
             instructions:
               files:
@@ -883,3 +889,50 @@ milestones:
                 - scripts/check-ci-local.sh
             verification:
               - The file equals the pinned blob apart from its header
+
+      - id: AND-DEPPIP-001
+        status: open
+        title: Find why Dependabot pip updates of the mobsfscan lock end in unexpected_external_code
+        decision: >-
+          In the context of the hash-locked mobsfscan requirements that
+          Dependabot updates under package-ecosystem pip, facing pip update
+          runs that now clone the private submodules but then fail with
+          unexpected_external_code before opening a pull request, we decided to
+          read the updater log, reproduce the failing step, and fix the lock
+          layout or the Dependabot entry, to achieve pip security updates that
+          open pull requests, accepting a manual lock refresh until then.
+        overview:
+          problem: >-
+            Since the pip entry got `registries: [github-private]`, the
+            Dependabot clone of the private scaffold and guardrails submodules
+            succeeds. Before that, every pip run failed with "Cloning of
+            submodule failed", for example run 51232409953. The two pip runs on
+            deaba10 (51235149500 and 51235152550) then stop after
+            `pip-compile --version` with error type unexpected_external_code and
+            details null. Locally, pip-tools 7.6.1
+            `pip-compile --generate-hashes scripts/requirements-mobsfscan.in`
+            resolves on Python 3.12 and 3.15, so neither the uv overrides nor
+            the Python version is shown to be the cause. The full updater log is
+            only on the repository's Dependabot page
+            (https://github.com/pirlruc/androiddevops/network/updates/1815354072).
+          goal: >-
+            A Dependabot pip run on scripts/ ends in success, or with a pull
+            request, and the cause is recorded.
+        acceptance_criteria:
+          - The cause of unexpected_external_code is identified from the updater log or a reproduction
+          - A pip Dependabot run on scripts/ completes without an error
+          - No pip entry loses its registries line, because the clone needs it (SC-DEP-005)
+        guardrail_refs:
+          - SC-DEP-005
+          - SC-DEP-004
+        tasks:
+          - id: AND-DEPPIP-001-T1
+            status: open
+            title: Read the updater log, reproduce the failing step and fix it
+            instructions:
+              files:
+                - .github/dependabot.yml
+                - scripts/requirements-mobsfscan.in
+                - scripts/mobsfscan-overrides.txt
+            verification:
+              - The Dependabot pip run for scripts/ on main has conclusion success

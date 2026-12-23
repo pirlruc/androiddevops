@@ -108,6 +108,43 @@ on:
         required: false
         type: string
         default: ""
+      quality_mode:
+        description: >-
+          Opt-in quality gate run after gradle_tasks: roborazzi-verify,
+          compose-lint or api-check. Empty runs none. Any other value fails
+          (CI-035). A record task is never run.
+        required: false
+        type: string
+        default: ""
+      quality_task:
+        description: >-
+          Gradle task that replaces the default of the mode (verifyRoborazziDebug,
+          lintDebug or apiCheck). The job fails when Gradle does not know it.
+        required: false
+        type: string
+        default: ""
+      upload_reports:
+        description: Upload report_paths with if always() after the quality gate
+        required: false
+        type: boolean
+        default: false
+      report_paths:
+        description: >-
+          Newline-separated paths for the report artifact. Empty uses the paths of
+          the mode (roborazzi-verify, compose-lint, api-check).
+        required: false
+        type: string
+        default: ""
+      report_artifact_name:
+        description: Artifact name for the uploaded reports
+        required: false
+        type: string
+        default: android-quality-reports
+      timeout_minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 45
     secrets:
       checkout_token:
         description: >-
@@ -135,7 +172,7 @@ concurrency:
 jobs:
   gradle:
     runs-on: ${{ fromJSON(inputs.runs_on) }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
     steps:
@@ -265,6 +302,39 @@ jobs:
           GUARDRAILS_READ_TOKEN: ${{ secrets.command_token }}
         run: bash -c "${PRE_COMMAND}"
 
+      - name: Fail closed on a missing quality task
+        if: inputs.quality_mode != ''
+        env:
+          QUALITY_MODE: ${{ inputs.quality_mode }}
+          QUALITY_TASK_INPUT: ${{ inputs.quality_task }}
+        run: |
+          set -euo pipefail
+          case "${QUALITY_MODE}" in
+            roborazzi-verify) task=verifyRoborazziDebug ;;
+            compose-lint) task=lintDebug ;;
+            api-check) task=apiCheck ;;
+            *)
+              echo "::error::CI-035: quality_mode must be roborazzi-verify, compose-lint or api-check, not '${QUALITY_MODE}'"
+              exit 1
+              ;;
+          esac
+          if [[ -n "${QUALITY_TASK_INPUT}" ]]; then
+            task="${QUALITY_TASK_INPUT}"
+          fi
+          if [[ ! "${task}" =~ ^[A-Za-z0-9:_.-]+$ ]]; then
+            echo "::error::quality_task has a character this job does not pass to Gradle"
+            exit 1
+          fi
+          if [[ "${task##*:}" == record* ]]; then
+            echo "::error::quality_task '${task}' records goldens. A gate never runs record tasks"
+            exit 1
+          fi
+          if ! ./gradlew --no-daemon help --task "${task}"; then
+            echo "::error::CI-035: Gradle has no task '${task}', so the ${QUALITY_MODE} gate would run nothing"
+            exit 1
+          fi
+          echo "QUALITY_TASK=${task}" >> "${GITHUB_ENV}"
+
       - name: Gradle
         env:
           GRADLE_TASKS: ${{ inputs.gradle_tasks }}
@@ -272,6 +342,18 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2086
           ./gradlew --no-daemon ${GRADLE_TASKS}
+
+      - name: Quality gate
+        if: inputs.quality_mode != ''
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon "${QUALITY_TASK}"
+
+      - name: Api dumps are unchanged
+        if: inputs.quality_mode == 'api-check'
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- ':(glob)**/api/*.api'
 
       - name: Checkout guardrail scripts
         if: inputs.guardrail_checks
@@ -307,3 +389,38 @@ jobs:
           path: ${{ inputs.apk_path }}
           if-no-files-found: error
           retention-days: 1
+
+      - name: Resolve report paths
+        id: reports
+        if: always() && inputs.upload_reports
+        env:
+          QUALITY_MODE: ${{ inputs.quality_mode }}
+          REPORT_PATHS: ${{ inputs.report_paths }}
+        run: |
+          set -euo pipefail
+          paths="${REPORT_PATHS}"
+          if [[ -z "${paths}" ]]; then
+            case "${QUALITY_MODE}" in
+              roborazzi-verify) paths=$'**/build/outputs/roborazzi/**\n**/build/reports/tests/**' ;;
+              compose-lint) paths='**/build/reports/lint-results-*' ;;
+              api-check) paths='**/build/api/**' ;;
+              *)
+                echo "::error::upload_reports needs report_paths when quality_mode is empty"
+                exit 1
+                ;;
+            esac
+          fi
+          {
+            echo "paths<<REPORT_PATHS_EOF"
+            printf '%s\n' "${paths}"
+            echo "REPORT_PATHS_EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Upload quality reports
+        if: always() && inputs.upload_reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.report_artifact_name }}
+          path: ${{ steps.reports.outputs.paths }}
+          if-no-files-found: warn
+          retention-days: 7

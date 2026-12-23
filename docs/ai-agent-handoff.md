@@ -77,6 +77,12 @@ Trivy rescan and an advisory posture rescan of the newest released
 nightly commondevops sweep. A red first rescan is expected until an image built
 from the 2.14.0 sources is released.
 
+## Known pitfalls
+
+- Dependabot clones submodules for every ecosystem, pip included, so a pip entry needs `registries: [github-private]`. The scaffold template comment that says otherwise is wrong (filed upstream). The pip runs still end in `unexpected_external_code` (AND-DEPPIP-001).
+- A Roborazzi, lint or `apiCheck` fail case must come from `-Pfailcase` in the same Gradle call, or from `failcase=true` in `gradle.properties` when the quality step is a separate call. A `-P` on `gradle_tasks` does not reach it.
+- `-Xcheck:jni` on HotSpot does not warn about 100 unreleased local references. It does warn about a JNI call made with an exception pending, which the `:jni` fail variant uses.
+
 ## Commands
 
 ```bash
@@ -108,10 +114,23 @@ The host shellcheck can be older and miss rules such as SC2337. Do not keep a
 file in the tree that semgrep reports on purpose: write it from the harness
 `files:` instead, and do not add an ignore (CI-067).
 
-Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app`.
+Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app` and
+`fixtures/android-app`.
 Run `caller_harness.py push` from commondevops v6.31.0 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
 The second repository needs read access to this one.
+
+`fixtures/android-app` is the AND-UI-001 test project: `:app` (AGP 9.5.3,
+Compose, Roborazzi golden `app/src/test/snapshots/greeting.png`, compose-lint-checks),
+`:sdk` (BCV dump `sdk/api/sdk.api`) and `:jni` (a host JVM test of `native/`).
+`-Pfailcase`, or `failcase=true` in `gradle.properties`, selects the failing
+variant. Build it with `ANDROID_HOME=~/Android/Sdk`, JDK 17 and a cmake on PATH
+(the SDK has one in `cmake/<version>/bin`). Goldens are recorded locally with
+`recordRoborazziDebug` and `apiDump`; the workflows never run a record task.
+Versions: Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.3, compileSdk 36, Roborazzi 1.81.0,
+compose-lint-checks 1.6.1 (the artifact is `compose-lint-checks`, not
+`compose-lints`), BCV 0.18.1, Compose BOM 2026.05.00 (newer BOMs need compileSdk 37).
+Bombadil v0.9.0 has no Android driver, so its trial is deferred (AND-UI-001).
 
 The Maestro image is `docker/android-maestro` (Maestro CLI 2.14.0, Temurin 25
 bases `eclipse-temurin` jdk `sha256:4b8048a4…` and jre `sha256:e1f57368…` from
@@ -131,3 +150,4 @@ release (1.12.2 and later list theirs in the release notes):
 *Last updated: 2026-11-24 — 1.12.1 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.12.1). The APK bill workflows check out fetch-verified.sh (AND-SBOM-001, epic #72, task #73, closed). 1.12.0 stays. Do not move it. AND-002 stays open and deferred.*
 *Last updated: 2026-12-03 — MobSF and APK SBOM calls key concurrency off the run id. `github.workflow` is the caller, so two jobs in one workflow were cancelling each other. 1.12.2 stays published on `ba380335`. This concurrency change is not tagged yet.*
 *Last updated: 2026-12-23 — branch feature-ops-catchup: guardrails and scaffold 1.23.0, commondevops v6.31.0, containerdevops 6.26.0, a required job, the caller harness, concurrency_suffix on every reusable workflow, and the wcmatch 13.0.1 lock.*
+*Last updated: 2026-12-23 — branch feature-ui-sdk-checks: AND-UI-001-T1 done (quality modes, android-jni-checks.yml, fixtures/android-app). AND-REQUIRED-001 is done: the caller harness push from main deaba10 ended green (<https://github.com/pirlruc/containerdevops/actions/runs/51235507889>: gradle-ci pass success, fail failure on FixtureTest sumIsWrong, mobsf pass success, fail failure on weak_cipher). The new modes need another harness run before the release. AND-DEPPIP-001 is open.*

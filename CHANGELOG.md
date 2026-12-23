@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `android-gradle-ci.yml` takes the opt-in inputs `quality_mode` (`roborazzi-verify`, `compose-lint`, `api-check`), `quality_task`, `upload_reports`, `report_paths`, `report_artifact_name` and `timeout_minutes`. A step fails closed on an unknown mode or a missing task, `api-check` also diffs `**/api/*.api`, and a `record*` task is never run. Every default is off (CUI-TEST-001, CUI-LINT-001, KT-API-005, KT-API-006, CI-035, AND-UI-001).
+- `android-jni-checks.yml`: the `host-sanitizers` job (ASan and UBSan, `ctest --no-tests=error`) and the `jvm-checkjni` job (`-Xcheck:jni`, fails on `WARNING in native method`) (JNI-BUILD-001, JNI-BUILD-002).
+- `fixtures/android-app` (Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.3 with `distributionSha256Sum`, Roborazzi 1.81.0, compose-lint-checks 1.6.1, BCV 0.18.1) with a pass and a fail variant per mode, and `modes:` for `android-gradle-ci` plus an `android-jni-checks` pair in the caller harness.
 - Every reusable `android-*.yml` workflow takes an optional `concurrency_suffix` input (default empty). `android-codeql.yml` also puts it in its SARIF category and artifact name (CI-058, AND-CONC-001).
 - `fixtures/harness/cases.yml` and `fixtures/gradle-app` give the caller harness a pass and a fail call for `android-gradle-ci.yml` and the reason for the other workflows (AND-REQUIRED-001).
 - `artifact-sweep.yml`, and a list-only registry sweep of `android-maestro` in `security.yml` (AND-IMGGUARD-001).

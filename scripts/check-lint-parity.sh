@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Local parity for two CI gates that the host tools do not match: shellcheck and
-# actionlint at the versions of the commondevops pin (docs / infra lint), and
-# semgrep with the arguments of its secrets-sast job (`--error`, config auto).
+# Local parity for CI gates that the host tools do not match: shellcheck, shfmt,
+# actionlint and markdownlint-cli2 at the versions of the commondevops pin
+# (docs / infra lint), and semgrep with the arguments of its secrets-sast job
+# (`--error`, config auto).
 # The scripts and the hash lock come from the commondevops commit that
 # devops-ci.yml pins, fetched into a cache directory. Nothing is installed
 # system-wide.
@@ -27,9 +28,9 @@ fi
 CDO="${work}/cdo"
 
 tools="${work}/tools"
-if [[ ! -x "${tools}/.local/bin/shellcheck" || ! -x "${tools}/.local/bin/actionlint" ]]; then
+if [[ ! -x "${tools}/.local/bin/shellcheck" || ! -x "${tools}/.local/bin/actionlint" || ! -x "${tools}/.local/bin/shfmt" ]]; then
 	mkdir -p "${tools}"
-	HOME="${tools}" INSTALL_ONLY=shellcheck,actionlint bash "${CDO}/scripts/install-common-tools.sh"
+	HOME="${tools}" INSTALL_ONLY=shellcheck,actionlint,shfmt bash "${CDO}/scripts/install-common-tools.sh"
 fi
 export PATH="${tools}/.local/bin:${PATH}"
 
@@ -39,8 +40,20 @@ shellcheck scripts/*.sh
 echo "==> shellcheck (common-infra-lint: --severity=error)"
 shellcheck --severity=error scripts/*.sh
 
+echo "==> shfmt $(shfmt --version) --diff (common-doc-verify)"
+shfmt --diff scripts/*.sh
+
 echo "==> actionlint $(actionlint -version | head -1) with that shellcheck on the run blocks"
 actionlint .github/workflows/*.yml
+
+# common-doc-verify: npm ci from the pin's lockfile, then the same globs.
+mdl="${CDO}/scripts/markdownlint"
+if [[ ! -x "${mdl}/node_modules/.bin/markdownlint-cli2" ]]; then
+	npm ci --ignore-scripts --silent --prefix "${mdl}"
+fi
+echo "==> markdownlint-cli2 (common-doc-verify)"
+"${mdl}/node_modules/.bin/markdownlint-cli2" \
+	"**/*.md" "#**/node_modules" "#**/.github/scaffold" "#**/_commondevops" "#**/.ci-venv"
 
 if [[ ! -x "${work}/semgrep-venv/bin/semgrep" ]]; then
 	uv venv -q --python 3.12 "${work}/semgrep-venv"

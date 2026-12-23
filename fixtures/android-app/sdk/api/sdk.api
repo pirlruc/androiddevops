@@ -1,0 +1,5 @@
+public final class fixture/sdk/Sdk {
+	public static final field INSTANCE Lfixture/sdk/Sdk;
+	public final fun version ()Ljava/lang/String;
+}
+
