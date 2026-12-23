@@ -166,4 +166,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (fixture wrapper validation for KT-BUILD-003 and Scorecard Binary-Artifacts).*
+*Last updated: 2026-12-23 (AND-CQL-001 done: pin check, CI-067 dismissals, fixture wrapper validation).*

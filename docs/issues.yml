@@ -961,7 +961,14 @@ milestones:
               - The Dependabot uv run for scripts/ on main has conclusion success
 
       - id: AND-CQL-001
-        status: open
+        status: done
+        resolution: >-
+          The six actions/untrusted-checkout alerts (#41 to #46): #118 makes
+          scripts_ref equal job.workflow_sha and checks out that commit, and the
+          remaining CodeQL modelling false positive (no resolvable trigger on a
+          workflow_call-only reusable) is dismissed citing deviation CI-067
+          (#119). The two BinaryArtifacts alerts (#40, #47) closed after #120
+          added fixture wrapper validation on every main commit (KT-BUILD-003).
         title: Close the code-scanning alerts that the self-CI CodeQL and Scorecard runs opened
         decision: >-
           In the context of the actions CodeQL analysis that the self-CI runs
@@ -997,7 +1004,11 @@ milestones:
           - CI-067
         tasks:
           - id: AND-CQL-001-T1
-            status: open
+            status: done
+            resolution: >-
+              #118 (pin check), #119 (deviation CI-067 and dismissals) and #120
+              (fixture wrapper validation). No actions/untrusted-checkout or
+              BinaryArtifacts alert is open without a cited deviation.
             title: Find why the scripts checkouts are flagged and fix or record them
             instructions:
               files:
