@@ -23,8 +23,9 @@ jobs:
       checkout_token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Every workflow takes `scripts_ref` (required, 40 hex characters, except
-`android-jvm-fuzz.yml`) and the optional secret `checkout_token`.
+Every workflow takes `scripts_ref` (required, 40 hex characters) and the optional
+secret `checkout_token`, except `android-jvm-fuzz.yml` and `android-jni-checks.yml`.
+Those two run only the caller's own build and take neither.
 
 Every reusable workflow also takes `concurrency_suffix` (default empty). Its
 concurrency group is the workflow name, `github.workflow`, `github.ref`, and that
