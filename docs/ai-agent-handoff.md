@@ -117,8 +117,8 @@ When you re-lock by hand, honour the 7-day Dependabot cooldown with
 `uv lock --upgrade --exclude-newer <date>`.
 
 Fixture wrappers (KT-BUILD-003): `devops-ci.yml` job `wrappers` validates them on
-a pull request, and `android-fixture-wrappers.yml` on every push to `main`. Keep
-that file's name sorting before `android-gradle-ci.yml`: Scorecard
+a pull request, and `all-fixture-wrappers.yml` on every push to `main`. Keep
+that file's name sorting before every `android-*.yml` (a test checks it): Scorecard
 Binary-Artifacts reads only the first workflow file that uses
 `gradle/actions/wrapper-validation` and needs its successful run on the newest
 `main` commit. Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local

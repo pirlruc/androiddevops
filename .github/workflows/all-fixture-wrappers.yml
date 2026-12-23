@@ -2,11 +2,12 @@
 # default-branch commit, with no path filter. devops-ci runs the same two steps
 # as its wrappers job on a pull request, where the required job covers them.
 #
-# This is a separate file, and its name sorts before android-gradle-ci.yml, on
-# purpose. Scorecard Binary-Artifacts accepts a gradle-wrapper.jar only when the
-# first workflow file (in path order) that uses gradle/actions/wrapper-validation
-# has a successful run on the newest default-branch commit. android-gradle-ci.yml
-# is a reusable workflow that never runs here, so it must not be that first file.
+# This is a separate file, and its name sorts before every android-*.yml, on
+# purpose (scripts/tests/test_wrapper_workflow_order.py checks it). Scorecard
+# Binary-Artifacts accepts a gradle-wrapper.jar only when the first workflow file
+# (in path order) that uses gradle/actions/wrapper-validation has a successful run
+# on the newest default-branch commit. The reusable workflows validate a wrapper
+# too and never run here, so none may be that first file.
 # devops-ci does not call this file: a local uses: ./ call is flagged by zizmor
 # 1.32 (self-repository), and actionlint 1.7.12 rejects the $/ form.
 name: Fixture wrapper validation
