@@ -49,6 +49,7 @@ if [[ ! -x "${work}/semgrep-venv/bin/semgrep" ]]; then
 fi
 echo "==> semgrep $("${work}/semgrep-venv/bin/semgrep" --version 2>/dev/null | tail -1) --error --config auto (common-secrets-sast)"
 # CI checks the repository out without the submodules, so they are excluded here.
+# .claude and .agents are tracked files, not submodules, and CI scans them.
 "${work}/semgrep-venv/bin/semgrep" scan --error --config auto \
-	--exclude docs/guardrails --exclude .github/scaffold --exclude .claude --exclude .agents \
+	--exclude docs/guardrails --exclude .github/scaffold \
 	. 2>&1 | tail -25
