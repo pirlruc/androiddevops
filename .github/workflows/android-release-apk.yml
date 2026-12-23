@@ -98,15 +98,32 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require a full scripts_ref SHA
+      - name: Require scripts_ref to be the uses pin
+        id: self
         env:
           REF: ${{ inputs.scripts_ref }}
+          # toJSON: actionlint does not know job.workflow_sha yet.
+          JOB: ${{ toJSON(job) }}
         run: |
           set -euo pipefail
           if [[ ! "${REF}" =~ ^[0-9a-fA-F]{40}$ ]]; then
             echo "::error::scripts_ref must be a 40-character commit SHA"
             exit 1
           fi
+          # CI-034: the scripts come from the commit of this workflow file
+          # (job.workflow_sha), which is the caller's uses: pin. scripts_ref
+          # must name that same commit, so a caller cannot run the scripts of
+          # another revision.
+          if [[ ! "${JOB}" =~ \"workflow_sha\":\ *\"([0-9a-fA-F]{40})\" ]]; then
+            echo "::error::GitHub did not name the commit of this workflow"
+            exit 1
+          fi
+          pin="${BASH_REMATCH[1],,}"
+          if [[ "${REF,,}" != "${pin}" ]]; then
+            echo "::error::scripts_ref ${REF} is not the uses: pin ${pin} (CI-034)"
+            exit 1
+          fi
+          echo "pin=${pin}" >> "${GITHUB_OUTPUT}"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -170,7 +187,7 @@ jobs:
         if: inputs.sbom
         with:
           repository: pirlruc/androiddevops
-          ref: ${{ inputs.scripts_ref || github.sha }}
+          ref: ${{ steps.self.outputs.pin }}
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .androiddevops
