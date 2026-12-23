@@ -1021,3 +1021,50 @@ milestones:
                 - fixtures/harness/cases.yml
             verification:
               - The code-scanning alert list has no open actions/untrusted-checkout or BinaryArtifacts alert without a cited deviation
+
+      - id: AND-WRAPVAL-001
+        status: open
+        title: Validate the caller's Gradle wrapper in android-apk-sbom and android-release-apk
+        decision: >-
+          In the context of the reusable workflows that run a caller's
+          ./gradlew, facing android-apk-sbom and android-release-apk running
+          the caller's gradle-wrapper.jar without validating it, while
+          android-gradle-ci validates by default and android-jvm-fuzz validates
+          through setup-gradle, we decided to run
+          gradle/actions/wrapper-validation before the first Gradle call in
+          both workflows, behind a validate_wrapper input that defaults to
+          true as in android-gradle-ci, to achieve the same wrapper check in
+          every reusable that executes the wrapper, accepting a few seconds
+          per run.
+        overview:
+          problem: >-
+            android-apk-sbom and android-release-apk call ./gradlew with no
+            wrapper validation step and no setup-gradle. A caller that uses
+            only one of them runs an unchecked gradle-wrapper.jar. In
+            android-release-apk that jar runs in the job that receives the
+            keystore secrets.
+          goal: >-
+            Both workflows run gradle/actions/wrapper-validation, pinned to
+            the same SHA as android-gradle-ci, before the first ./gradlew,
+            with a validate_wrapper input that defaults to true.
+        acceptance_criteria:
+          - android-apk-sbom and android-release-apk validate the wrapper before the first ./gradlew when validate_wrapper is true (the default)
+          - The action pin matches android-gradle-ci, and docs/workflows.md lists the new input
+          - A harness case fails when the wrapper jar does not match a published Gradle checksum
+        guardrail_refs:
+          - KT-BUILD-003
+        tasks:
+          - id: AND-WRAPVAL-001-T1
+            status: open
+            title: Add wrapper validation to android-apk-sbom and android-release-apk
+            instructions:
+              files:
+                - .github/workflows/android-apk-sbom.yml
+                - .github/workflows/android-release-apk.yml
+                - docs/workflows.md
+                - fixtures/harness/cases.yml
+                - CHANGELOG.md
+            verification:
+              - Local CI passes, and a harness run passes on the fixture and fails on a tampered wrapper jar
+            guardrail_refs:
+              - KT-BUILD-003
