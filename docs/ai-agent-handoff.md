@@ -163,12 +163,12 @@ lists its own in the release notes):
 
 | Image | Index | linux/amd64 |
 | --- | --- | --- |
-| android-maestro 1.15.0 | `sha256:9ca6c2d7ae0274416c192aed808a046c4d261b8ade38da3b7ae1c1914bdd70ac` | `sha256:1159237af69058b7fa167cf0550064faac4576310415435ceb5df7a03c5b711b` |
+| android-maestro 1.15.1 | `sha256:abf8d834ad340f53637cc17f26465ed9e9428b4a9c072773a3762e14bf194d83` | `sha256:31e6043d21643e6cc270d7a5cc9e6df2a55097c0e3acf54ee09ecca2d2035f6b` |
 
-The 1.15.0 index carries a keyless signature and an SLSA provenance
-attestation from containerdevops `container-publish.yml` for `refs/tags/1.15.0`
-(`ed9b221`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
+The 1.15.1 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/1.15.1`
+(`66902da`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.15.0; README and the android-emulator maestro_image default pin the 1.15.0 image).*
+*Last updated: 2026-12-23 (release 1.15.1; README and the android-emulator maestro_image default pin the 1.15.1 image).*
