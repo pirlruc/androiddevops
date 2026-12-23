@@ -69,8 +69,11 @@ updates:
         patterns: ["*"]
     registries:
       - github-private
+  # uv, not pip: a registry on a pip entry turns off external code, and the
+  # pip parser then fails every run with unexpected_external_code. The uv
+  # updater also keeps [tool.uv] override-dependencies, which pip-compile drops.
   # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
-  - package-ecosystem: pip
+  - package-ecosystem: uv
     directory: /scripts
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies

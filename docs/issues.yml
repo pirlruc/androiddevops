@@ -923,11 +923,16 @@ milestones:
             only on the repository's Dependabot page
             (https://github.com/pirlruc/androiddevops/network/updates/1815354072).
           goal: >-
-            A Dependabot pip run on scripts/ ends in success, or with a pull
-            request, and the cause is recorded.
+            A Dependabot run on scripts/ ends in success, or with a pull
+            request, and the cause is recorded. Cause (from the updater log):
+            a registry on an updates entry turns off external code, and the
+            Dependabot pip parser then raises unexpected_external_code before
+            it reads any file. The fix moves scripts/ to a uv project
+            (pyproject.toml with dependency groups and override-dependencies,
+            uv.lock) under package-ecosystem uv.
         acceptance_criteria:
           - The cause of unexpected_external_code is identified from the updater log or a reproduction
-          - A pip Dependabot run on scripts/ completes without an error
+          - A Dependabot run on scripts/ completes without an error
           - No pip entry loses its registries line, because the clone needs it (SC-DEP-005)
         guardrail_refs:
           - SC-DEP-005
@@ -939,10 +944,10 @@ milestones:
             instructions:
               files:
                 - .github/dependabot.yml
-                - scripts/requirements-mobsfscan.in
-                - scripts/mobsfscan-overrides.txt
+                - scripts/pyproject.toml
+                - scripts/uv.lock
             verification:
-              - The Dependabot pip run for scripts/ on main has conclusion success
+              - The Dependabot uv run for scripts/ on main has conclusion success
 
       - id: AND-CQL-001
         status: open

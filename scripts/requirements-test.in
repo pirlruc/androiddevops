@@ -1,3 +1,0 @@
-# Hash-locked test tools for the tests job. Regenerate scripts/requirements-test.txt with the
-# command in that lock's header.
-pytest==9.2.0

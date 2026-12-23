@@ -1,0 +1,41 @@
+# Locked tools for the scripts in this folder (SC-DEP-008, CI-039). Nothing here
+# is built or shipped: package = false. uv.lock is the hash lock, and Dependabot
+# updates both files through package-ecosystem uv.
+#
+# Regenerate the lock after a change here with `uv lock --project scripts`.
+[project]
+name = "androiddevops-scripts"
+version = "0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+# The MobSF source scan in .github/workflows/android-mobsf.yml.
+mobsfscan = ["mobsfscan==1.2.0"]
+# The script unit tests in the self-CI tests job and scripts/check-ci-local.sh.
+test = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+# SC-DEP-006: resolve nothing published in the last 7 days, the same cooldown
+# as the Dependabot group.
+exclude-newer = "7 days"
+# semgrep 1.187.0 (required by mobsfscan 1.2.0) pins mcp 1.29.0 and opentelemetry 1.37.
+# mcp 1.30.0 has no advisory and keeps the 1.x API that semgrep imports (mcp 2.x
+# renamed it, so semgrep did not import). The opentelemetry set below is one
+# consistent release (1.45.3 and 0.66b3). A single overridden opentelemetry
+# package against the 1.37 exporters broke the import, and mobsfscan then ran
+# without its semgrep rules. scripts/check-mobsfscan-engine.py fails the job when
+# semgrep cannot load (CI-035).
+override-dependencies = [
+  "semgrep==1.187.0",
+  "wcmatch==13.0.1",
+  "bracex==3.3",
+  "mcp==1.30.0",
+  "pyjwt[crypto]==2.15.1",
+  "opentelemetry-api==1.45.3",
+  "opentelemetry-sdk==1.45.3",
+  "opentelemetry-exporter-otlp-proto-http==1.45.3",
+  "opentelemetry-instrumentation-requests==0.66b3",
+  "opentelemetry-instrumentation-threading==0.66b3",
+]

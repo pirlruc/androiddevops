@@ -120,12 +120,14 @@ the only job with `security-events: write`. It runs when `upload` is not
 | `source_paths` | `app/src/main domain/src/main data/src/main` | Space-separated scan roots |
 | `min_severity` | `high` | SARIF rank that fails the job |
 
-The install uses `scripts/requirements-mobsfscan.txt` with
-`--require-hashes --no-deps`, because the lock overrides semgrep's exact pins.
+The job installs uv (`astral-sh/setup-uv`, pinned) and runs
+`uv sync --frozen --only-group mobsfscan` against `scripts/uv.lock`, which
+installs exactly the locked distributions and checks every hash. The overrides
+for semgrep's exact pins live in `[tool.uv] override-dependencies` in
+`scripts/pyproject.toml`, so nothing is resolved in the caller's run.
 The job puts the venv on `PATH`, runs `semgrep --version`, and fails when the
 JSON report has an `errors` entry (`scripts/check-mobsfscan-engine.py`), so a
-scan never passes without its semgrep rules. Regenerate that lock from `scripts/requirements-mobsfscan.in` and
-`scripts/mobsfscan-overrides.txt` with the command in the lock header.
+scan never passes without its semgrep rules.
 
 ## `android-apk-sbom.yml`
 

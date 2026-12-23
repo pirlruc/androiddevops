@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `android-mobsf.yml` installs mobsfscan with `uv sync --frozen` from `scripts/uv.lock` (`astral-sh/setup-uv` pinned by SHA). The overrides moved from `scripts/mobsfscan-overrides.txt` to `[tool.uv] override-dependencies` in `scripts/pyproject.toml`. The `requirements-*.in` and `requirements-*.txt` locks are removed. Inputs are unchanged (SC-DEP-008, CI-039).
+- Dependabot updates `scripts/` under `package-ecosystem: uv`, which keeps the overrides and does not hit the `unexpected_external_code` failure of a pip entry with a registry (SC-DEP-005, AND-DEPPIP-001).
+
 ### Fixed
 
 - `android-gradle-ci.yml` passes the validated quality task to the quality gate through a step output instead of `GITHUB_ENV`, which clears the CodeQL `actions/envvar-injection` alert (CI-037).

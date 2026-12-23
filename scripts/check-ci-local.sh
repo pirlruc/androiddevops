@@ -12,7 +12,8 @@ uv run --with pyyaml python scripts/validate-yaml.py \
 	.github/workflows/*.yml
 sh scripts/check-submodule-pins.sh
 python3 scripts/lint-doc-links.py --root "$ROOT"
-uv run --with-requirements scripts/requirements-test.txt python -m pytest scripts/tests -q
+uv lock --check --project scripts
+uv run --frozen --project scripts --only-group test python -m pytest scripts/tests -q
 
 if [[ -f .github/scaffold/scripts/issues-sync.py ]]; then
 	python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validate-only
