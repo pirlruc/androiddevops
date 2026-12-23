@@ -44,7 +44,14 @@ milestones:
               - CI-018
 
       - id: AND-002
-        status: deferred
+        status: done
+        resolution: >-
+          Every Android caller now calls the reusable workflows instead of
+          inline jobs. On 2026-12-23 finsilo, medsilo and mat-aventuras pinned
+          1.12.2 (ba380335), and NjordLabs/heimdall pinned untagged commits
+          (37f27741, 64265590). Moving to 1.13.0 is owned by each caller:
+          pirlruc/finsilo#225, pirlruc/medsilo#83, pirlruc/mat-aventuras#247
+          and NjordLabs/heimdall#199.
         title: Callers other than mat-aventuras adopt the reusable workflows
         overview:
           problem: >-
