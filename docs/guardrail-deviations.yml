@@ -20,7 +20,8 @@ deviations:
   - id: CI-067
     epic: AND-CQL-001
     why: >-
-      Code-scanning alerts #41 to #46 (CodeQL actions/untrusted-checkout/medium)
+      Code-scanning alerts #41 to #46 and #49 (CodeQL
+      actions/untrusted-checkout/medium)
       on the scripts checkouts of android-apk-sbom, android-codeql,
       android-emulator, android-gradle-ci, android-mobsf and android-release-apk
       are dismissed as false positives. Those reusables have only workflow_call
@@ -30,6 +31,8 @@ deviations:
       (shown with CodeQL 2.27.7 against variants, issue #112). The checkout
       takes the commit of the workflow file, which the job requires
       scripts_ref to equal (CI-034, #118), so no caller value selects it.
+      #49 is the checkout of #46 in android-release-apk: 1.16.0 moved it up in
+      the file, and a moved finding gets a new number.
       Review: retire the entry if CodeQL resolves the trigger, or if an
       in-repo caller is added.
     owner: pirlruc
