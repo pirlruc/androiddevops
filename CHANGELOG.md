@@ -22,7 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reusable checkouts of this repository use `inputs.scripts_ref || github.sha`.
 - Dependabot: the `pip` entry uses the `github-private` registry, so it can clone the private submodules, and every ecosystem has a security-updates group.
 - `github/codeql-action` v4.39.5 and `gradle/actions/setup-gradle` v6.4.1 (supersedes Dependabot #78).
-- The mobsfscan lock moves to wcmatch 13.0.1 (GHSA-5fhc-4v76-7q52), bracex 3.3 and semgrep 1.187.0.
+- The mobsfscan lock moves to wcmatch 13.0.1 (GHSA-5fhc-4v76-7q52), bracex 3.3 and semgrep 1.187.0. It holds mcp 1.30.0 and one consistent opentelemetry set, so semgrep imports again.
+
+### Fixed
+
+- `android-mobsf.yml` ran mobsfscan without semgrep on `PATH` and with an unimportable semgrep, so it passed with only its engine-free rules. It now puts the venv on `PATH`, runs `semgrep --version`, and fails on any engine error in the report (CI-035). The harness has a pass and a fail case for it.
 
 - `android-apk-sbom` takes `dependencies_task` so a caller whose application module is not `:app` can print that module's runtime classpath.
 - Called MobSF and APK SBOM jobs use the run id in their concurrency group. `github.workflow` is the caller name, so two calls from one workflow were cancelling each other. (Replaced by the groups above.)

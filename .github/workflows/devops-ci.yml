@@ -50,7 +50,7 @@ jobs:
       shell_scripts: scripts/*.sh
       ruff_paths: >-
         scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
-        scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
+        scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
       yaml_files: >-
         docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
         .github/dependabot.yml

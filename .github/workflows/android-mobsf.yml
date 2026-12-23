@@ -93,13 +93,14 @@ jobs:
           MIN_SEVERITY: ${{ inputs.min_severity }}
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086
-          .ci-venv/bin/mobsfscan \
-            --type android \
-            --sarif \
-            -o mobsf.sarif \
-            --no-fail \
-            ${SOURCE_PATHS}
+          # mobsfscan finds semgrep on PATH. Without it the scan passes with
+          # only the rules that need no engine (CI-035).
+          export PATH="${PWD}/.ci-venv/bin:${PATH}"
+          semgrep --version
+          read -r -a paths <<< "${SOURCE_PATHS}"
+          mobsfscan --type android --json -o mobsf.json --no-fail "${paths[@]}"
+          python3 .androiddevops/scripts/check-mobsfscan-engine.py mobsf.json
+          mobsfscan --type android --sarif -o mobsf.sarif --no-fail "${paths[@]}"
           python3 .androiddevops/scripts/fail-on-sarif-severity.py \
             --min-severity "${MIN_SEVERITY}" \
             mobsf.sarif

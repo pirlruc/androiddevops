@@ -59,10 +59,10 @@ else
 fi
 if command -v ruff >/dev/null 2>&1; then
 	ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
+		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 else
 	uvx ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
+		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 fi
 if command -v zizmor >/dev/null 2>&1; then
 	zizmor --min-severity=low .github/workflows

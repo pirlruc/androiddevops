@@ -82,7 +82,9 @@ the only job with `security-events: write`. It runs when `upload` is not
 
 The install uses `scripts/requirements-mobsfscan.txt` with
 `--require-hashes --no-deps`, because the lock overrides semgrep's exact pins.
-Regenerate that lock from `scripts/requirements-mobsfscan.in` and
+The job puts the venv on `PATH`, runs `semgrep --version`, and fails when the
+JSON report has an `errors` entry (`scripts/check-mobsfscan-engine.py`), so a
+scan never passes without its semgrep rules. Regenerate that lock from `scripts/requirements-mobsfscan.in` and
 `scripts/mobsfscan-overrides.txt` with the command in the lock header.
 
 ## `android-apk-sbom.yml`

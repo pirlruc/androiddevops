@@ -13,6 +13,7 @@
 #     --source pirlruc/androiddevops --root . --repository pirlruc/containerdevops
 copy:
   gradle-app: fixtures/gradle-app
+  mobsf: fixtures/mobsf
 files:
   README.md: |
     # Caller harness
@@ -33,8 +34,12 @@ cases:
     why: Needs KVM and an Android app with instrumented tests. The fixture is a JVM project.
   android-codeql:
     why: No fixture has a CodeQL finding yet. The fixture project builds, so a pass call would need a build_command of its own.
+  # The fail case has one semgrep finding, weak_cipher. A scan that ran without
+  # semgrep would pass it, so this pair also covers the fail-closed engine check.
   android-mobsf:
-    why: The mobsfscan lock cannot run semgrep (the opentelemetry override breaks its import), so no fixture finding can be proven. Needs the lock fixed first.
+    github_only: [pass, fail]
+    pass: {source_paths: mobsf/pass, concurrency_suffix: pass}
+    fail: {source_paths: mobsf/fail, concurrency_suffix: fail}
   android-apk-sbom:
     why: Needs an assembled APK and the Android Gradle plugin. The fixture is a JVM project.
   android-release-apk:

@@ -88,9 +88,13 @@ The mobsfscan lock is `scripts/requirements-mobsfscan.txt`, compiled from
 `scripts/requirements-mobsfscan.in` with `scripts/mobsfscan-overrides.txt`.
 The command is the lock header. Do not hand-edit the lock.
 
-The mobsfscan lock cannot run semgrep: the opentelemetry override breaks its
-import, so only the rules that do not need semgrep run. Do not rely on
-android-mobsf for Java rules until that is fixed.
+android-mobsf fails closed when semgrep cannot load (CI-035): it puts the venv
+on PATH, runs `semgrep --version`, and `scripts/check-mobsfscan-engine.py` fails
+on any `errors` entry of the JSON report. Before this, mcp 2.x and a single
+overridden opentelemetry package broke the semgrep import, and mobsfscan passed
+with only its engine-free rules. The overrides now hold mcp 1.30.0 and one
+consistent opentelemetry set (1.45.3, 0.66b3). Keep them consistent when you
+move any of them, and run `semgrep --version` from the installed lock.
 
 `scripts/requirements-test.txt` is the hash lock for pytest (regenerate with the
 command in its header). Honour the 7-day Dependabot cooldown with
