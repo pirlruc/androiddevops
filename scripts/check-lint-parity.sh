@@ -66,3 +66,11 @@ echo "==> semgrep $("${work}/semgrep-venv/bin/semgrep" --version 2>/dev/null | t
 "${work}/semgrep-venv/bin/semgrep" scan --error --config auto \
 	--exclude docs/guardrails --exclude .github/scaffold \
 	. 2>&1 | tail -25
+
+# common-suppression-diff runs check_suppressions.py of the commondevops pin
+# before the vendored copy that check-ci-local.sh runs, and the pinned one can
+# be stricter (CI-067).
+if git rev-parse --verify origin/main >/dev/null 2>&1; then
+	echo "==> check_suppressions.py of the commondevops pin (common-suppression-diff)"
+	python3 "${CDO}/scripts/check_suppressions.py" --base origin/main
+fi

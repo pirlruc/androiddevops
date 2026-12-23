@@ -41,7 +41,7 @@ docker run --rm \
         actionlint) actionlint .github/workflows/*.yml ;;
         shellcheck) shellcheck --severity=error scripts/*.sh ;;
         zizmor) zizmor --min-severity=low .github/workflows ;;
-        hadolint) hadolint docker/android-maestro/Dockerfile ;;
+        hadolint) hadolint docker/android-maestro/Dockerfile .clusterfuzzlite/Dockerfile ;;
         *) echo "unknown step: $1" >&2; return 1 ;;
       esac
     }

@@ -64,9 +64,11 @@ else
 fi
 if command -v ruff >/dev/null 2>&1; then
 	ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
+		scripts/check-cyclonedx-licenses.py scripts/fuzz \
 		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 else
 	uvx ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
+		scripts/check-cyclonedx-licenses.py scripts/fuzz \
 		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 fi
 if command -v zizmor >/dev/null 2>&1; then
@@ -76,7 +78,7 @@ else
 fi
 if [ -f docker/android-maestro/Dockerfile ]; then
 	if command -v hadolint >/dev/null 2>&1; then
-		hadolint docker/android-maestro/Dockerfile
+		hadolint docker/android-maestro/Dockerfile .clusterfuzzlite/Dockerfile
 	else
 		queued="${queued} hadolint"
 	fi
@@ -94,4 +96,15 @@ if [ -f docker/android-maestro/Dockerfile ]; then
 	# hadolint, base image age, structure test, size, dive, dockle, Trivy, and
 	# Grype, with the scripts of the pinned containerdevops release.
 	bash scripts/check-image-gates.sh android-maestro:local
+fi
+
+# APP-PARSE-001: the devops-ci fuzz job, when scripts/ or .clusterfuzzlite/
+# differ from origin/main (uncommitted changes included).
+if git diff --quiet origin/main -- scripts .clusterfuzzlite 2>/dev/null; then
+	echo "No parser change against origin/main: fuzzing skipped"
+else
+	if [ -z "${DOCKER_HOST:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then
+		export DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
+	fi
+	bash scripts/run-fuzzers.sh 30
 fi

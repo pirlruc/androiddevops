@@ -84,9 +84,12 @@ updates:
         patterns: ["*"]
     registries:
       - github-private
+  # .clusterfuzzlite holds the digest-pinned fuzz builder (CI-030).
   # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
   - package-ecosystem: docker
-    directory: /docker/android-maestro
+    directories:
+      - /docker/android-maestro
+      - /.clusterfuzzlite
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
     # Security updates ignore the multi-ecosystem group. One group per ecosystem.

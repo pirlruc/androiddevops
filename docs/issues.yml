@@ -1068,3 +1068,62 @@ milestones:
               - Local CI passes, and a harness run passes on the fixture and fails on a tampered wrapper jar
             guardrail_refs:
               - KT-BUILD-003
+
+      - id: AND-PARSEFUZZ-001
+        status: done
+        resolution: >-
+          Atheris targets for the SARIF gate, the Gradle report parser and the
+          CycloneDX license gate, built by .clusterfuzzlite/ with the
+          digest-pinned OSS-Fuzz Python builder. The devops-ci fuzz job and
+          local CI run them when scripts/ or .clusterfuzzlite/ change. The
+          first runs found a NaN score read as low, nested components the
+          license gate skipped, error results counted as medium, and
+          tracebacks on malformed input; all are fixed with regression tests.
+        title: Fuzz the parsers of untrusted files in scripts/
+        decision: >-
+          In the context of the SARIF gate, the Gradle report parser and the
+          CycloneDX license gate, which read files that scanners and caller
+          builds produce, facing APP-PARSE-001 asking for a fuzz or property
+          test on each and a Scorecard Fuzzing score of 0, we decided to add
+          Atheris targets built by a ClusterFuzzLite configuration and run
+          them with the digest-pinned OSS-Fuzz Python builder instead of the
+          clusterfuzzlite actions, to achieve fuzzing that Scorecard detects
+          and that follows the pinning rules, accepting a 3 GB builder pull on
+          a pull request that changes scripts/.
+        overview:
+          problem: >-
+            No parser in scripts/ has a fuzz or property test. The
+            clusterfuzzlite actions pull their images by the moving tag :v1.
+          goal: >-
+            One Atheris target per parser with seeds and a dictionary, built
+            and run from .clusterfuzzlite/ by a script that local CI and
+            devops-ci share, with each finding fixed and kept as a regression.
+        acceptance_criteria:
+          - The SARIF gate, the Gradle report parser and the CycloneDX license gate each have an Atheris target and seeds
+          - The fuzz build fails when a target binary is missing (CI-064)
+          - devops-ci fuzzes on a pull request that changes scripts/ or .clusterfuzzlite/, and the required job needs it
+          - Malformed input exits 2 with a message, not a traceback
+        guardrail_refs:
+          - APP-PARSE-001
+          - PY-TEST-006
+          - CI-064
+          - CI-030
+        tasks:
+          - id: AND-PARSEFUZZ-001-T1
+            status: done
+            resolution: >-
+              Targets, ClusterFuzzLite build, run-fuzzers.sh, the devops-ci
+              fuzz job, the Dependabot docker directory and the parser fixes.
+            title: Add the fuzz targets, the ClusterFuzzLite build and the CI job
+            instructions:
+              files:
+                - scripts/fuzz
+                - .clusterfuzzlite
+                - scripts/run-fuzzers.sh
+                - scripts/cflite-build.sh
+                - scripts/cflite-fuzz.sh
+                - .github/workflows/devops-ci.yml
+            verification:
+              - scripts/run-fuzzers.sh passes locally, and the PR fuzz job passes
+            guardrail_refs:
+              - APP-PARSE-001

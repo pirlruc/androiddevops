@@ -1,12 +1,55 @@
 #!/usr/bin/env python3
-"""Fail when a CycloneDX component uses a denied SPDX license (SC-LIC-001)."""
+"""Fail when a CycloneDX component uses a denied SPDX license (SC-LIC-001).
+
+Nested components (a component's own `components`) are checked too. A bill
+that is not UTF-8 JSON in the CycloneDX shape exits 2, not with a traceback.
+"""
 
 from __future__ import annotations
 
 import json
 import os
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+
+
+class InvalidBom(ValueError):
+    """The input is not UTF-8 JSON in the CycloneDX shape this gate reads."""
+
+
+def _seq(value: object, what: str) -> list:
+    """Return value when it is a JSON array, [] when it is absent."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    raise InvalidBom(f"{what} is {type(value).__name__}, not an array")
+
+
+def _obj(value: object, what: str) -> dict:
+    """Return value when it is a JSON object."""
+    if isinstance(value, dict):
+        return value
+    raise InvalidBom(f"{what} is {type(value).__name__}, not an object")
+
+
+def load_bom(data: bytes) -> dict:
+    """Decode CycloneDX bytes. Raise InvalidBom instead of a traceback."""
+    try:
+        document = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise InvalidBom(str(exc) or type(exc).__name__) from exc
+    return _obj(document, "the bill")
+
+
+def components(document: dict) -> Iterator[dict]:
+    """Yield every component, nested ones included, without recursion."""
+    stack = list(reversed(_seq(document.get("components"), "components")))
+    while stack:
+        component = _obj(stack.pop(), "a component")
+        yield component
+        stack.extend(reversed(_seq(component.get("components"), "components")))
 
 
 def excluded() -> set[str]:
@@ -30,14 +73,30 @@ def deny_list() -> list[str]:
 def license_ids(component: dict) -> list[str]:
     """Return SPDX ids and names declared on one component."""
     found: list[str] = []
-    for entry in component.get("licenses") or []:
+    for entry in _seq(component.get("licenses"), "licenses"):
+        entry = _obj(entry, "a licenses entry")
         node = entry.get("license") or entry.get("expression") or {}
         if isinstance(node, str):
             found.append(node)
-            continue
-        if isinstance(node, dict):
+        elif isinstance(node, dict):
             found.append(str(node.get("id") or node.get("name") or ""))
+        else:
+            raise InvalidBom(f"a license is {type(node).__name__}")
     return [item for item in found if item]
+
+
+def denied_hits(document: dict, denied: list[str], skip: set[str]) -> list[str]:
+    """Return `name: license` for each non-excluded component on the deny list."""
+    hits: list[str] = []
+    for component in components(document):
+        name = str(component.get("name") or component.get("bom-ref") or "unknown")
+        if name in skip:
+            continue
+        for license_id in license_ids(component):
+            lowered = license_id.lower()
+            if any(item in lowered for item in denied):
+                hits.append(f"{name}: {license_id}")
+    return hits
 
 
 def main() -> int:
@@ -45,21 +104,11 @@ def main() -> int:
     if len(sys.argv) != 2:
         print("usage: check-cyclonedx-licenses.py <bom.json>", file=sys.stderr)
         return 2
-    document = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    denied = deny_list()
-    skip = excluded()
-    hits: list[str] = []
-    for component in document.get("components") or []:
-        if not isinstance(component, dict):
-            continue
-        name = str(component.get("name") or component.get("bom-ref") or "unknown")
-        if name in skip:
-            continue
-        for license_id in license_ids(component):
-            lowered = license_id.lower()
-            matched = [item for item in denied if item in lowered]
-            if matched:
-                hits.append(f"{name}: {license_id}")
+    try:
+        hits = denied_hits(load_bom(Path(sys.argv[1]).read_bytes()), deny_list(), excluded())
+    except InvalidBom as exc:
+        print(f"error: invalid CycloneDX {sys.argv[1]}: {exc}", file=sys.stderr)
+        return 2
     if hits:
         print("denied licenses:", file=sys.stderr)
         for hit in hits:

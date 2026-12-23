@@ -80,3 +80,41 @@ def test_missing_file_exits_2(tmp_path: Path) -> None:
         assert raised.value.code == 2
     finally:
         sys.argv = old
+
+
+def test_nan_score_does_not_read_as_low(tmp_path: Path) -> None:
+    """A NaN security-severity falls back to the SARIF level, error is high."""
+    assert _run(tmp_path, _sarif("error", "NaN")) == 1
+
+
+def test_boolean_score_is_not_a_score(tmp_path: Path) -> None:
+    """A boolean security-severity is ignored; the warning level decides."""
+    document = _sarif("warning")
+    document["runs"][0]["results"][0]["properties"] = {"security-severity": True}
+    assert _run(tmp_path, document) == 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [b"[]", b"\xff\xfe", b'{"runs": 5}', b'{"runs": [{"results": ["x"]}]}'],
+)
+def test_malformed_sarif_exits_2(tmp_path: Path, payload: bytes) -> None:
+    """A document that is not SARIF fails closed with 2, not a traceback."""
+    path = tmp_path / "bad.sarif"
+    path.write_bytes(payload)
+    old = sys.argv
+    sys.argv = ["fail-on-sarif-severity.py", str(path)]
+    try:
+        assert main() == 2
+    finally:
+        sys.argv = old
+
+
+def test_rule_error_counts_as_high(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A rule severity of error blocks and is counted as high, not medium."""
+    document = _sarif("warning")
+    document["runs"][0]["tool"]["driver"]["rules"] = [
+        {"id": "TEST", "properties": {"problem.severity": "error"}}
+    ]
+    assert _run(tmp_path, document) == 1
+    assert "high=1 medium=0" in capsys.readouterr().out
