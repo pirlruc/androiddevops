@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-23
+
 ### Added
 
 - `android-gradle-ci.yml` takes the opt-in inputs `quality_mode` (`roborazzi-verify`, `compose-lint`, `api-check`), `quality_task`, `upload_reports`, `report_paths`, `report_artifact_name` and `timeout_minutes`. A step fails closed on an unknown mode or a missing task, `api-check` also diffs `**/api/*.api`, and a `record*` task is never run. Every default is off (CUI-TEST-001, CUI-LINT-001, KT-API-005, KT-API-006, CI-035, AND-UI-001).
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `artifact-sweep.yml`, and a list-only registry sweep of `android-maestro` in `security.yml` (AND-IMGGUARD-001).
 - A weekly blocking rescan of the newest released `android-maestro` image in `security.yml`.
 - Self-CI jobs `suppressions`, `threshold-drift`, `codeql`, `image-guard` and the aggregate `required`. `scripts/requirements-test.txt` is a hash lock for pytest.
+- Local CI runs the same gates as the called reusables. `scripts/check-image-gates.sh` runs the containerdevops 6.26.0 image gates (hadolint, base age, structure test, size, dive, dockle, Trivy, Grype). `scripts/check-lint-parity.sh` runs shellcheck 0.12.0, shfmt, actionlint and markdownlint-cli2 at the commondevops v6.31.0 pin and semgrep with `--error --config auto`. `check-ci-local.sh` calls both.
 
 ### Changed
 
@@ -36,10 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `android-maestro` image builds again. The `curl` pin moved to `8.5.0-2ubuntu10.17`, which Ubuntu noble still serves.
 - `android-maestro-image.yml` scan is blocking and reads the Trivy ignore file. `publish` needs `build` and `scan`. A pull request run cancels the previous one and a release or dispatch run never does. Build, scan, and publish skip a fork or Dependabot pull request.
 
-### Added (local CI)
-
-- `scripts/check-lint-parity.sh` runs shellcheck 0.12.0 and actionlint at the commondevops v6.31.0 pin and semgrep 1.189.0 with `--error --config auto`, as the CI jobs do. `check-ci-local.sh` calls it.
-
 ### Removed
 
 - The SC-SIGN-001 deviation: the repository is public and the published image carries a keyless signature.
@@ -51,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `android-maestro` ships Maestro CLI 2.14.0 (was 2.12.1). Trivy and Grype report no HIGH or CRITICAL finding, so all 26 ignores in `docker/android-maestro/.trivyignore.yaml` and `.grype.yaml` are gone. The image pins only `login` and `passwd` to the fixed Ubuntu versions, because the new base already has libc 2.39-0ubuntu8.13.
 - The DOCKER-SEC-001 deviation is retired. No scanner ignore remains, and a new one needs a deviation and a date inside `vuln_ignore_max_days`.
 - `android-maestro` base images move to the 2026-12-16 `eclipse-temurin` 25 digests, which pass the 30-day age gate. The Ubuntu fix pins are in `apt-upgrades.txt`, so dockle does not read a package name as a secret, and the upgrade, user setup, and setuid strip are one layer (dive efficiency 99.41%).
-- `scripts/check-image-gates.sh` runs the containerdevops 6.26.0 build gates (age, structure test, size, dive, dockle, Trivy, Grype) from `check-ci-local.sh`, with the scripts fetched at the pinned commit.
 - `android-maestro-image.yml` pins containerdevops 6.26.0 and commondevops v6.31.0, and drops the deprecated `scripts_ref` from the release digest job.
 
 ## [1.12.2] - 2026-11-26
