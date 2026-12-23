@@ -1,4 +1,4 @@
-"""The android-emulator default Maestro image is the README pin (CI-062)."""
+"""Every default Maestro image is the README pin (CI-062)."""
 
 from __future__ import annotations
 
@@ -28,3 +28,10 @@ def test_emulator_default_is_the_readme_pin() -> None:
     assert readme == {match.group(1)}, (
         f"README pins {readme}, the default is {match.group(1)}"
     )
+
+
+def test_run_maestro_default_is_the_readme_pin() -> None:
+    """The local runner starts the image that the README names."""
+    script = (ROOT / "scripts/run-maestro.sh").read_text(encoding="utf-8")
+    readme = set(DIGEST.findall((ROOT / "README.md").read_text(encoding="utf-8")))
+    assert set(DIGEST.findall(script)) == readme

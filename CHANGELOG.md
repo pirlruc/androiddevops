@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - README and the `maestro_image` default of `android-emulator.yml` pin the 1.16.0 `android-maestro` index digest (CI-062).
 
+### Fixed
+
+- `scripts/run-maestro.sh` starts the 1.16.0 `android-maestro` image. Its default was still the image of 1.7.0, and a test now compares it with the README (CI-062).
+
 ## [1.16.0] - 2026-12-23
 
 ### Changed

@@ -177,4 +177,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.16.0; README and the android-emulator maestro_image default pin the 1.16.0 image).*
+*Last updated: 2026-12-23 (release 1.16.0; README, the android-emulator maestro_image default and scripts/run-maestro.sh pin the 1.16.0 image).*
