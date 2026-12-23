@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `android-maestro` ships Maestro CLI 2.14.0 (was 2.12.1). Trivy and Grype report no HIGH or CRITICAL finding, so all 26 ignores in `docker/android-maestro/.trivyignore.yaml` and `.grype.yaml` are gone. The image upgrades `libc6`, `libc-bin`, `locales`, `login`, and `passwd` to the fixed Ubuntu versions.
 - The DOCKER-SEC-001 deviation is retired. No scanner ignore remains, and a new one needs a deviation and a date inside `vuln_ignore_max_days`.
+- `android-maestro` base images move to the 2026-12-16 `eclipse-temurin` 25 digests, which pass the 30-day age gate. The Ubuntu fix pins are in `apt-upgrades.txt`, so dockle does not read a package name as a secret, and the upgrade, user setup, and setuid strip are one layer (dive efficiency 99.41%).
+- `scripts/check-image-gates.sh` runs the containerdevops 6.26.0 build gates (age, structure test, size, dive, dockle, Trivy, Grype) from `check-ci-local.sh`, with the scripts fetched at the pinned commit.
 - `android-maestro-image.yml` pins containerdevops 6.26.0 and commondevops v6.31.0, and drops the deprecated `scripts_ref` from the release digest job.
 
 ## [1.12.2] - 2026-11-26
