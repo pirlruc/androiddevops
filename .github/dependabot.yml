@@ -62,6 +62,11 @@ updates:
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    # Security updates ignore the multi-ecosystem group. One group per ecosystem.
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
     registries:
       - github-private
   # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
@@ -69,11 +74,23 @@ updates:
     directory: /scripts
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    # Security updates ignore the multi-ecosystem group. One group per ecosystem.
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
+    registries:
+      - github-private
   # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
   - package-ecosystem: docker
     directory: /docker/android-maestro
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    # Security updates ignore the multi-ecosystem group. One group per ecosystem.
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
     registries:
       - github-private
     ignore:
