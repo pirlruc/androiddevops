@@ -4,7 +4,7 @@
 # when adb has no device, so a missing emulator is not a green skip.
 set -eu
 
-IMAGE="${MAESTRO_IMAGE:-ghcr.io/pirlruc/android-maestro@sha256:aba49b8d5f8d87c291a6e6c59b9163d071ade024f85de61e87be1c9869b030da}"
+IMAGE="${MAESTRO_IMAGE:-ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8}"
 
 if ! command -v adb >/dev/null 2>&1; then
 	echo "adb is not on PATH" >&2
