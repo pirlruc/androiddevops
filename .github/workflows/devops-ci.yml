@@ -36,7 +36,31 @@ jobs:
       - name: SC-DEP-004 submodule pin assert
         run: sh scripts/check-submodule-pins.sh
 
+  # Scorecard, in ops, accepts a fixture wrapper jar only after
+  # all-fixture-wrappers.yml has passed on the same commit. Both workflows start
+  # on a push to main, so ops waits. Other events have nothing to wait for.
+  wrapper-run:
+    name: Wait for the fixture wrapper check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+      - name: Wait for all-fixture-wrappers.yml
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: bash scripts/wait-for-wrapper-check.sh "${COMMIT}"
+
   ops:
+    needs: wrapper-run
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
@@ -223,6 +247,7 @@ jobs:
     if: always()
     needs:
       - pins
+      - wrapper-run
       - ops
       - suppressions
       - scaffold

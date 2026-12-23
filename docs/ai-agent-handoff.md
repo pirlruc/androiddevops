@@ -126,7 +126,9 @@ a pull request, and `all-fixture-wrappers.yml` on every push to `main`. Keep
 that file's name sorting before every `android-*.yml` (a test checks it): Scorecard
 Binary-Artifacts reads only the first workflow file that uses
 `gradle/actions/wrapper-validation` and needs its successful run on the newest
-`main` commit. Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local
+`main` commit. Scorecard starts on the same push, so the `wrapper-run` job makes
+`ops` wait for that run; without it alerts 40 and 47 open and close at random.
+Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local
 `./` call (self-repository), and actionlint 1.7.12 rejects `$/`.
 
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
