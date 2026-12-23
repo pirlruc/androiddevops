@@ -7,6 +7,8 @@
 # are omitted. approved_by is omitted for the same reason.
 
 deviations:
+  # DOCKER-SEC-001 retired 2026-12-23. The image scans clean at HIGH and
+  # CRITICAL and no scanner ignore remains.
   # CI-032 retired 2026-11-07. The default-branch ruleset requires pins and
   # scaffold / verify. The release-tags ruleset blocks tag deletion and update.
   - id: SC-SIGN-001
@@ -20,17 +22,3 @@ deviations:
       common-release job.
     owner: pirlruc
     review: 2026-12-31
-  - id: DOCKER-SEC-001
-    epic: AND-005
-    why: >-
-      android-maestro copies the upstream Maestro 2.14.0 zip and checks its
-      sha256. Rebuilding its jars would not be the CLI that was pinned. The
-      image is a local CLI, not a service. Re-checked 2026-12-23 with Trivy
-      (os,library, HIGH and CRITICAL) and Grype: the 2.14.0 zip has no finding
-      (2.12.1 had 28 jar findings in Trivy). .trivyignore.yaml and .grype.yaml
-      hold no ignore. A jar finding with no upstream fix may be ignored only
-      with a path under /opt/maestro and an expired_at inside
-      vuln_ignore_max_days. The fail level stays high. Retire this entry
-      when no ignore has been needed for a release.
-    owner: pirlruc
-    review: 2027-02-03

@@ -1,4 +1,4 @@
 # No ignores. The Maestro CLI 2.14.0 jars and the Ubuntu packages carry no
-# HIGH or CRITICAL finding. Add an entry only with expired_at inside
-# vuln_ignore_max_days and a path or a deviation, per DOCKER-SEC-001.
+# HIGH or CRITICAL finding. A new entry needs a deviation in
+# docs/guardrail-deviations.yml and an expired_at inside vuln_ignore_max_days.
 vulnerabilities: []
