@@ -158,4 +158,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.13.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (AND-DEPPIP-001 done: scripts/ is a uv project).*
+*Last updated: 2026-12-23 (release 1.14.0: android-mobsf installs from scripts/uv.lock).*
