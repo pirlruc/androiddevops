@@ -6,7 +6,6 @@
 # None of these entries lower a numeric gate. key, org_default, and repo_value
 # are omitted. approved_by is omitted for the same reason.
 
-deviations:
   # DOCKER-SEC-001 retired 2026-12-23. The image scans clean at HIGH and
   # CRITICAL and no scanner ignore remains.
   # CI-032 retired 2026-11-07. The default-branch ruleset requires pins and
@@ -15,3 +14,5 @@ deviations:
   # android-maestro-image publishes with sign true and the 1.12.2 platform image
   # carries a keyless .sig. A GitHub Release of this repo has no binary asset
   # (1.12.2 has none), and caller APKs are signed with the caller keystore.
+
+deviations: []
