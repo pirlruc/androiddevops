@@ -12,11 +12,32 @@ uv run --with pyyaml python scripts/validate-yaml.py \
 	.github/workflows/*.yml
 sh scripts/check-submodule-pins.sh
 python3 scripts/lint-doc-links.py --root "$ROOT"
-uv run --with pytest python -m pytest scripts/tests -q
+uv run --with-requirements scripts/requirements-test.txt python -m pytest scripts/tests -q
 
 if [[ -f .github/scaffold/scripts/issues-sync.py ]]; then
 	python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validate-only
 fi
+
+# CI-067: the suppression diff that CI runs on a pull request.
+if [[ -f scripts/check_suppressions.py ]] && git rev-parse --verify origin/main >/dev/null 2>&1; then
+	python3 scripts/check_suppressions.py --base origin/main
+fi
+
+# GS-DEPPATH-001: a Dependabot entry that finds no manifest fails without a pull request.
+if [[ -f .github/scaffold/scripts/check-dependabot-from.py ]]; then
+	python3 .github/scaffold/scripts/check-dependabot-from.py .
+fi
+
+# SC-DEP-004 thresholds: vendored packs equal the pinned guardrails.
+if [[ -f docs/guardrails/android/profile.thresholds.yml ]]; then
+	for pack in android kotlin; do
+		cmp "scripts/${pack}.profile.thresholds.yml" "docs/guardrails/${pack}/profile.thresholds.yml"
+	done
+fi
+
+# Shellcheck, actionlint, and semgrep at the versions and with the arguments of the
+# commondevops pin (common-doc-verify, common-infra-lint, common-secrets-sast).
+bash scripts/check-lint-parity.sh
 
 queued=""
 if command -v actionlint >/dev/null 2>&1; then
@@ -42,10 +63,10 @@ else
 fi
 if command -v ruff >/dev/null 2>&1; then
 	ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
+		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 else
 	uvx ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
+		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
 fi
 if command -v zizmor >/dev/null 2>&1; then
 	zizmor --min-severity=low .github/workflows

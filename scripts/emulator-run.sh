@@ -15,7 +15,7 @@ fi
 
 adb wait-for-device
 deadline=$((SECONDS + BOOT_TIMEOUT_SECONDS))
-until adb shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1; do
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do
 	if ((SECONDS >= deadline)); then
 		echo "::error::emulator did not report sys.boot_completed" >&2
 		exit 1

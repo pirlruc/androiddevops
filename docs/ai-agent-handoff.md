@@ -12,11 +12,12 @@
 
 | Component | Ref |
 | --- | --- |
-| guardrails | tag **1.17.1** → `8508e93691aa3c4f769ecc215ddc83ecf26e70b2` |
-| github-scaffold | tag **1.14.2** → `615dbbcbe906d62a29e4f4e4118cb94cb119f5a5` |
-| commondevops | v6.12.0 `ff65e7efbb7eea67bd659f886db0adb399f3a3f5` |
-| containerdevops | tag **6.8.0** → `ae9dbee9e4537bd3a0b533de3bad011cb44b201e` |
-| ci-lint (Actions amd64) | `6.8.0` `sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0` |
+| guardrails | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
+| github-scaffold | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b`. `.github/scaffold-archetype` is `infra`. |
+| methodologies | citations and `scripts/lint-doc-links.py` at **1.19.0** |
+| commondevops | v6.31.0 `080d079a8e18be2ee4fb617e5204cc9a5368a6e1` |
+| containerdevops | tag **6.26.0** → `3c61eb4aecb95e65638d79f125a109e4bfba20b9` |
+| ci-lint (local Docker fallback and ops-repo-ci default) | `6.22.0` `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
 
 ## Delivery status
@@ -43,18 +44,38 @@ today and has the same limit once it is private. Pass
 `COMMONDEVOPS_READ_TOKEN` when that happens. `github.token` is the fallback
 while commondevops is public.
 
-`docs/guardrail-deviations.yml` records SC-SIGN-001 and DOCKER-SEC-001.
-CI-032 is retired. The repo is public. REL-PUB-004 is retired:
-callers pass `environment` and this repo has no publish token. None of the
-remaining entries lower a number. Dependabot
-`registries:` in `.github/dependabot.yml` is active.
+`docs/guardrail-deviations.yml` holds no active entry: SC-SIGN-001 is retired
+(public repo, signed image) and DOCKER-SEC-001 is retired (Maestro 2.14.0 has no
+high or critical findings, and the scanner ignore files are empty). CI-032 is
+retired. The repo is public. REL-PUB-004 is retired: callers pass `environment`
+and this repo has no publish token. Dependabot `registries:` in
+`.github/dependabot.yml` is active.
 
 Actions access on `ci-lint` and `ci-supply-chain` is granted for this repo.
-`scripts/check-ci-docker.sh` pulls `ci-lint`. The DevOps CI job container is
-`ghcr.io/catthehacker/ubuntu:act-24.04`, because `ci-lint` 6.8.0 has no gzip
-and `actions/checkout` cannot unpack. The default-branch ruleset requires a
-check named `pins`. `ops-repo-ci` reports that job as `ops-ci / pins / pins`,
-so `devops-ci.yml` keeps a `pins` job that needs `ops-ci`.
+`scripts/check-ci-docker.sh` pulls `ci-lint`. The self-CI uses the ops-repo-ci
+default job image, which now has gzip (the catthehacker `act-24.04` workaround
+is gone).
+
+## Self-CI jobs (`devops-ci.yml`)
+
+`pins` (token-free `check-submodule-pins.sh`), `ops` (ops-repo-ci with the
+ignore-horizon, schedule-liveness, workflow-policy, workflow-jobs, nested-pin
+and link checks, skipped for Dependabot), `suppressions`, `scaffold`,
+`threshold-drift` (scripts/android and kotlin thresholds against the pinned
+guardrails), `codeql` (python, actions), `image-guard` (`docker/`), `tests`
+(hash-locked pytest from `scripts/requirements-test.txt`) and `required`
+(`common-required-jobs`, needs every other job). The default-branch ruleset
+still requires `pins` and `scaffold / verify`. Switching it to `required` is a
+maintainer action. `check_rescan_parity` stays off: the checker only reads
+builds that call `container-image-pipeline.yml`, and this repo builds with the
+separate containerdevops jobs, so it would compare nothing and fail (CI-035).
+
+`security.yml` (weekly) runs the commondevops orchestrator with a blocking
+Trivy rescan and an advisory posture rescan of the newest released
+`ghcr.io/pirlruc/android-maestro`, plus a list-only registry sweep
+(containerdevops 6.26.0, `delete` stays false). `artifact-sweep.yml` is the
+nightly commondevops sweep. A red first rescan is expected until an image built
+from the 2.14.0 sources is released.
 
 ## Commands
 
@@ -66,12 +87,42 @@ The mobsfscan lock is `scripts/requirements-mobsfscan.txt`, compiled from
 `scripts/requirements-mobsfscan.in` with `scripts/mobsfscan-overrides.txt`.
 The command is the lock header. Do not hand-edit the lock.
 
-The Maestro image is `docker/android-maestro`. Local CI builds
-`android-maestro:local` and runs container-structure-test 1.19.3. High
-findings in the pinned CLI zip are listed in
-`docker/android-maestro/.trivyignore.yaml` and `.grype.yaml`
-(DOCKER-SEC-001). Do not drop those ids to make a scan pass. The
-published digest from the 1.10.0 release:
+android-mobsf fails closed when semgrep cannot load (CI-035): it puts the venv
+on PATH, runs `semgrep --version`, and `scripts/check-mobsfscan-engine.py` fails
+on any `errors` entry of the JSON report. Before this, mcp 2.x and a single
+overridden opentelemetry package broke the semgrep import, and mobsfscan passed
+with only its engine-free rules. The overrides now hold mcp 1.30.0 and one
+consistent opentelemetry set (1.45.3, 0.66b3). Keep them consistent when you
+move any of them, and run `semgrep --version` from the installed lock.
+
+`scripts/requirements-test.txt` is the hash lock for pytest (regenerate with the
+command in its header). Honour the 7-day Dependabot cooldown with
+`--exclude-newer` when compiling.
+
+`scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
+v6.31.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
+shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
+--config auto`, the hash lock of that pin) the way the docs, infra-lint and
+secrets-sast jobs do. Keep its `CDO_SHA` equal to the pin in `devops-ci.yml`.
+The host shellcheck can be older and miss rules such as SC2337. Do not keep a
+file in the tree that semgrep reports on purpose: write it from the harness
+`files:` instead, and do not add an ignore (CI-067).
+
+Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app`.
+Run `caller_harness.py push` from commondevops v6.31.0 with
+`--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
+The second repository needs read access to this one.
+
+The Maestro image is `docker/android-maestro` (Maestro CLI 2.14.0, Temurin 25
+bases `eclipse-temurin` jdk `sha256:4b8048a4…` and jre `sha256:e1f57368…` from
+2026-12-16). `apt-upgrades.txt` holds only the `login` and `passwd` shadow pins,
+because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
+`.grype.yaml` are empty, the scan job is blocking, and a new ignore needs a
+deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
+`android-maestro:local`, then `scripts/check-image-gates.sh` runs the
+containerdevops 6.26.0 build gates (hadolint, base image age, structure test
+1.19.3, size, dive, dockle, Trivy, Grype). The published digest from the 1.10.0
+release (1.12.2 and later list theirs in the release notes):
 
 | Image | Digest |
 | --- | --- |
@@ -79,3 +130,4 @@ published digest from the 1.10.0 release:
 
 *Last updated: 2026-11-24 — 1.12.1 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.12.1). The APK bill workflows check out fetch-verified.sh (AND-SBOM-001, epic #72, task #73, closed). 1.12.0 stays. Do not move it. AND-002 stays open and deferred.*
 *Last updated: 2026-12-03 — MobSF and APK SBOM calls key concurrency off the run id. `github.workflow` is the caller, so two jobs in one workflow were cancelling each other. 1.12.2 stays published on `ba380335`. This concurrency change is not tagged yet.*
+*Last updated: 2026-12-23 — branch feature-ops-catchup: guardrails and scaffold 1.23.0, commondevops v6.31.0, containerdevops 6.26.0, a required job, the caller harness, concurrency_suffix on every reusable workflow, and the wcmatch 13.0.1 lock.*

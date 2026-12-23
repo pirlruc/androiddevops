@@ -1,5 +1,10 @@
 name: Security
 
+# The commondevops orchestrator runs secrets, supply chain, Scorecard, the token
+# audit, and the rescans of the android-maestro image of the newest release that
+# published it (CI-029). Deterministic lint stays on push and pull request
+# (devops-ci.yml).
+
 on:
   schedule:
     - cron: "17 6 * * 5"
@@ -12,20 +17,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ci:
+  security:
     permissions:
       contents: read
-      packages: read
       actions: read
+      packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
-      scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
-      shell_scripts: scripts/*.sh
-      # ci-lint 6.8.0 and the previous digest have no gzip, so checkout cannot unpack.
-      container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
-      mount_runner_git: false
-      install_runner_packages: true
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      # The ignore file is the one the build uses (CI-047). Its content moves
+      # with the image branch (DOCKER-SEC-001).
+      rescans: |
+        [
+          {"release_image":"ghcr.io/pirlruc/android-maestro","pkg_types":"library","ignorefile":"docker/android-maestro/.trivyignore.yaml","results_artifact":"published-android-maestro-scan","sarif_category":"trivy-image-android-maestro","blocking":true,"verify_signature":true}
+        ]
+      posture_rescans: |
+        [
+          {"release_image":"ghcr.io/pirlruc/android-maestro","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-android-maestro","sarif_category":"trivy-posture-android-maestro","verify_signature":true}
+        ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  # Old ci-run handoff versions that no release references (CDO-SWEEP-001). It
+  # only lists them; a deletion needs delete: true and the maintainer's decision.
+  registry:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [android-maestro]
+    permissions:
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-registry-sweep.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    with:
+      package: ${{ matrix.package }}
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0

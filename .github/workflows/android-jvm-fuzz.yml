@@ -6,6 +6,11 @@ name: Android JVM fuzz (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls of this workflow in one caller run (CI-058). Leave empty for a single call.
+        required: false
+        type: string
+        default: ""
       gradle_args:
         description: Arguments after gradlew, for example :domain:test --tests *.FuzzTest
         required: true
@@ -43,12 +48,10 @@ on:
 
 permissions: {}
 
+# Only a superseded pull request run is cancelled. Callers may pass concurrency_suffix when they call this workflow more than once.
 concurrency:
-  group: >-
-    ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Android JVM fuzz (reusable)'
-        && format('dispatch-{0}-{1}', github.workflow, github.ref)
-        || format('call-jvm-fuzz-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Android JVM fuzz (reusable)' }}
+  group: android-jvm-fuzz-${{ github.workflow }}-${{ github.ref }}-${{ inputs.concurrency_suffix }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   fuzz:
@@ -77,7 +80,7 @@ jobs:
           java-version: ${{ inputs.java_version }}
           cache: gradle
 
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Run the fuzz tests
         env:

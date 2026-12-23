@@ -1,9 +1,17 @@
-# semgrep 1.172.0 (required by mobsfscan 1.1.0) pins mcp 1.23.3.
-# The override installs mcp 2.3.0. import mcp succeeds beside semgrep 1.183.0.
-# semgrep still declares opentelemetry-api ~=1.37. The CLI import of the
-# 1.37 exporter against the overridden 1.45 API stays a known mismatch.
-semgrep==1.186.0
-wcmatch>=11.2
-mcp==2.3.0
+# semgrep 1.187.0 (required by mobsfscan 1.2.0) pins mcp 1.29.0 and opentelemetry 1.37.
+# mcp 1.30.0 has no advisory and keeps the 1.x API that semgrep imports (mcp 2.x
+# renamed it, so semgrep did not import). The opentelemetry set below is one
+# consistent release (1.45.3 and 0.66b3, older than the 7-day cooldown). A single
+# overridden opentelemetry package against the 1.37 exporters broke the import,
+# and mobsfscan then ran without its semgrep rules. scripts/check-mobsfscan-engine.sh
+# fails the job when semgrep cannot load (CI-035).
+semgrep==1.187.0
+wcmatch==13.0.1
+bracex==3.3
+mcp==1.30.0
 pyjwt[crypto]==2.15.1
-opentelemetry-api==1.45.2
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp-proto-http==1.45.3
+opentelemetry-instrumentation-requests==0.66b3
+opentelemetry-instrumentation-threading==0.66b3

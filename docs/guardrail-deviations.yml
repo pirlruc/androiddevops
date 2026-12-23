@@ -1,24 +1,18 @@
 # Recorded departures from the guardrails pinned at docs/guardrails/.
 #
 # Field definitions: https://github.com/pirlruc/guardrails#deviation-rule
-# Approval flow: https://github.com/pirlruc/methodologies/blob/1.9.2/github-issue-adr/docs/process/guardrail-compliance.md
+# Approval flow: https://github.com/pirlruc/methodologies/blob/1.19.0/github-issue-adr/docs/process/guardrail-compliance.md
 #
 # None of these entries lower a numeric gate. key, org_default, and repo_value
 # are omitted. approved_by is omitted for the same reason.
 
-deviations:
   # DOCKER-SEC-001 retired 2026-12-23. The image scans clean at HIGH and
   # CRITICAL and no scanner ignore remains.
   # CI-032 retired 2026-11-07. The default-branch ruleset requires pins and
   # scaffold / verify. The release-tags ruleset blocks tag deletion and update.
-  - id: SC-SIGN-001
-    epic: AND-003
-    why: >-
-      Re-checked 2026-11-07. android-maestro-image sets sign when the
-      repository is public, so the image is keyless-signed. A GitHub Release
-      of this repo still has no separate binary artifact to sign. Caller APKs
-      are signed with the caller keystore
-      in android-release-apk, and keyless signing of those files is the caller
-      common-release job.
-    owner: pirlruc
-    review: 2026-12-31
+  # SC-SIGN-001 retired 2026-12-23: the repository is public, so
+  # android-maestro-image publishes with sign true and the 1.12.2 platform image
+  # carries a keyless .sig. A GitHub Release of this repo has no binary asset
+  # (1.12.2 has none), and caller APKs are signed with the caller keystore.
+
+deviations: []

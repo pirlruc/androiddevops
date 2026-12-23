@@ -6,6 +6,11 @@ name: Android release APK (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls of this workflow in one caller run (CI-058). Leave empty for a single call.
+        required: false
+        type: string
+        default: ""
       scripts_ref:
         description: Full commit SHA of androiddevops. Must match the uses pin.
         required: true
@@ -76,10 +81,10 @@ on:
 
 permissions: {}
 
-# CI-002
+# A release build is never cancelled by a newer run.
 concurrency:
-  group: ${{ format('{0}-{1}', github.workflow, github.ref) }}
-  cancel-in-progress: true
+  group: android-release-apk-${{ github.workflow }}-${{ github.ref }}-${{ inputs.concurrency_suffix }}
+  cancel-in-progress: false
 
 jobs:
   release-apk:
@@ -165,7 +170,7 @@ jobs:
         if: inputs.sbom
         with:
           repository: pirlruc/androiddevops
-          ref: ${{ inputs.scripts_ref }}
+          ref: ${{ inputs.scripts_ref || github.sha }}
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .androiddevops
@@ -177,7 +182,7 @@ jobs:
         if: inputs.sbom
         with:
           repository: pirlruc/commondevops
-          ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+          ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .commondevops

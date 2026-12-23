@@ -1,7 +1,7 @@
 # Authored backlog for androiddevops.
 #
 # Schema: https://github.com/pirlruc/github-scaffold/blob/main/docs/issues-schema.md
-# Methodology: https://github.com/pirlruc/methodologies/tree/1.9.2/github-issue-adr
+# Methodology: https://github.com/pirlruc/methodologies/tree/1.19.0/github-issue-adr
 
 milestones:
   - name: Phase 1 — Foundation
@@ -564,11 +564,13 @@ milestones:
     status: open
     epics:
       - id: AND-OPS-001
-        status: open
+        status: done
         title: Adopt wave 6 shared workflow updates
         overview:
           problem: >-
-            Workflows still pin [commondevops v6.12.0](https://github.com/pirlruc/commondevops/tree/v6.12.0)
+            The first plan targeted commondevops v6.18.1 and containerdevops
+            6.15.0. v6.31.0 and 6.26.0 supersede them.
+            Workflows still pinned [commondevops v6.12.0](https://github.com/pirlruc/commondevops/tree/v6.12.0)
             and [containerdevops 6.8.0](https://github.com/pirlruc/containerdevops/tree/6.8.0),
             ops-repo-ci callers do not enable schedule liveness or workflow
             policy checks, three reusable workflows key concurrency on
@@ -578,8 +580,8 @@ milestones:
             (CodeQL untrusted-checkout heuristic).
           goal: >-
             Consolidate all workflow pins on
-            [commondevops v6.18.1](https://github.com/pirlruc/commondevops/tree/v6.18.1)
-            and [containerdevops 6.15.0](https://github.com/pirlruc/containerdevops)
+            [commondevops v6.31.0](https://github.com/pirlruc/commondevops/tree/v6.31.0)
+            and [containerdevops 6.26.0](https://github.com/pirlruc/containerdevops/tree/6.26.0)
             or later, enable schedule liveness and workflow policy gates with
             compliant reusable concurrency groups, drop deprecated scripts_ref
             from common-release-digests, and harden reusable scripts_ref
@@ -590,18 +592,18 @@ milestones:
           policy and schedule liveness checks, github.run_id concurrency groups,
           a deprecated common-release-digests input, and bare scripts_ref
           checkouts, we decided to adopt
-          [commondevops v6.18.1](https://github.com/pirlruc/commondevops/tree/v6.18.1)
-          and [containerdevops 6.15.0](https://github.com/pirlruc/containerdevops)
+          [commondevops v6.31.0](https://github.com/pirlruc/commondevops/tree/v6.31.0)
+          and [containerdevops 6.26.0](https://github.com/pirlruc/containerdevops/tree/6.26.0)
           or later in one coordinated wave, to achieve a single CI-034 pin per
           ops host, automated CI-025 and CI-058 workflow policy enforcement,
           reliable REL-PUB-005 release digest write-back, and CodeQL-clean
           reusable checkouts, accepting that the
           [containerdevops](https://github.com/pirlruc/containerdevops) pin
-          waits for tag 6.15.0 and that callers will need a new release tag
+          waited for tag 6.26.0 and that callers will need a new release tag
           to pick up the hardened reusable workflows.
         acceptance_criteria:
-          - Every https://github.com/pirlruc/commondevops uses, scripts_ref, and checkout ref pins v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31)
-          - Every https://github.com/pirlruc/containerdevops uses and scripts_ref pins 6.15.0 or later carrying the release-digests fix
+          - Every https://github.com/pirlruc/commondevops uses, scripts_ref, and checkout ref pins v6.31.0 (080d079a8e18be2ee4fb617e5204cc9a5368a6e1)
+          - Every https://github.com/pirlruc/containerdevops uses and scripts_ref pins 6.26.0 or later carrying the release-digests fix
           - ops-repo-ci callers in devops-ci.yml and security.yml set check_schedule_liveness and check_workflow_policy to true with job-level actions read
           - Reusable workflows in android-apk-sbom.yml, android-jvm-fuzz.yml, and android-mobsf.yml no longer use github.run_id in concurrency.group and pass CI-058 and CI-025
           - android-maestro-image.yml release-digests omits the deprecated scripts_ref input and records per-image release digest sections (REL-PUB-005)
@@ -615,8 +617,8 @@ milestones:
           - REL-PUB-005
         tasks:
           - id: AND-OPS-001-T1
-            status: open
-            title: Re-pin shared ops workflow callers to v6.18.1 and 6.15.0 or later
+            status: done
+            title: Re-pin shared ops workflow callers to v6.31.0 and 6.26.0 or later
             instructions:
               files:
                 - .github/workflows/devops-ci.yml
@@ -628,14 +630,14 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - "rg -n 'ff65e7efbb7eea67bd659f886db0adb399f3a3f5|ae9dbee9e4537bd3a0b533de3bad011cb44b201e' .github/workflows && exit 1 || true"
-              - "rg -n 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31' .github/workflows/devops-ci.yml .github/workflows/security.yml .github/workflows/android-maestro-image.yml .github/workflows/android-apk-sbom.yml .github/workflows/android-release-apk.yml"
+              - "rg -n '080d079a8e18be2ee4fb617e5204cc9a5368a6e1' .github/workflows/devops-ci.yml .github/workflows/security.yml .github/workflows/android-maestro-image.yml .github/workflows/android-apk-sbom.yml .github/workflows/android-release-apk.yml"
               - actionlint .github/workflows/*.yml
               - bash scripts/check-ci-local.sh
             guardrail_refs:
               - CI-034
               - CI-018
           - id: AND-OPS-001-T2
-            status: open
+            status: done
             title: Enable schedule liveness and workflow policy gates and fix reusable concurrency groups
             instructions:
               files:
@@ -655,7 +657,7 @@ milestones:
               - CI-025
               - CI-002
           - id: AND-OPS-001-T3
-            status: open
+            status: done
             title: Remove deprecated scripts_ref from android-maestro-image release-digests job
             instructions:
               files:
@@ -667,7 +669,7 @@ milestones:
               - REL-PUB-005
               - CI-034
           - id: AND-OPS-001-T4
-            status: open
+            status: done
             title: Guard reusable workflow scripts_ref checkouts with github.sha fallback
             instructions:
               files:
@@ -685,3 +687,199 @@ milestones:
             guardrail_refs:
               - CI-037
               - CI-034
+
+      - id: AND-CONC-001
+        status: done
+        title: Give each reusable workflow its own concurrency group
+        overview:
+          problem: >-
+            android-gradle-ci, android-emulator, android-codeql, and
+            android-release-apk use the group caller workflow and ref, with
+            cancel-in-progress. Two of them in one caller workflow cancel each
+            other. A caller with the same group in its own file is cancelled
+            too.
+          goal: Every call has its own group.
+        decision: >-
+          In the context of a caller that runs the Gradle, emulator, CodeQL, and
+          release workflows, facing one group for all four, we decided to name
+          the workflow and a value of the call in the group, to achieve calls
+          that do not cancel each other, accepting a new input for equal calls.
+        acceptance_criteria:
+          - Each group starts with the name of its workflow
+          - Two of the workflows in one caller run both finish
+          - A release build is not cancelled
+        guardrail_refs:
+          - CI-058
+        tasks:
+          - id: AND-CONC-001-T1
+            status: done
+            title: Change the four groups
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/android-emulator.yml
+                - .github/workflows/android-codeql.yml
+                - .github/workflows/android-release-apk.yml
+            verification:
+              - check_concurrency_groups.py passes
+              - A caller runs two of them in parallel
+
+      - id: AND-REQUIRED-001
+        status: open
+        title: Block a merge on every failed job and test the workflows from another repository
+        overview:
+          problem: >-
+            A failing test or lint job does not block a merge. A fault that
+            shows only in a caller, such as a missing script checkout or a
+            shared concurrency group, appears after the tag.
+          goal: >-
+            One required check needs every job, and each reusable workflow has a
+            call that must pass and one that must fail.
+        decision: >-
+          In the context of reusable workflows that other repositories pin,
+          facing required checks that cover only some jobs and tests from
+          inside only, we decided to add the shared required job and the caller
+          harness, to achieve a red merge and a red release for each fault,
+          accepting one harness run before a tag.
+        acceptance_criteria:
+          - The job required calls common-required-jobs and needs every other job
+          - The case file names every reusable workflow, or the reason why a call is missing
+          - The ruleset change waits for approval by the maintainer
+        guardrail_refs:
+          - CI-032
+          - CI-034
+          - CI-035
+          - CI-044
+        tasks:
+          - id: AND-REQUIRED-001-T1
+            status: done
+            title: Add the required job
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+            verification:
+              - check_workflow_jobs passes
+          - id: AND-REQUIRED-001-T2
+            status: open
+            title: Add the case file for the caller harness
+            instructions:
+              files:
+                - fixtures/harness/cases.yml
+            verification:
+              - caller_harness.py push of commondevops v6.28.0 or later ends with a green verdict
+
+      - id: AND-IGNEXP-001
+        status: done
+        title: Renew or remove the expired scanner ignores of the Maestro image
+        overview:
+          problem: >-
+            The entries in docker/android-maestro/.trivyignore.yaml expired on
+            2026-12-06. Trivy reports these findings again since then. The
+            entries in .grype.yaml have the same date only in their reason text,
+            which no check reads, so Grype still hides them. The deviation
+            DOCKER-SEC-001 has a later review date, 2027-02-03.
+          goal: Both files agree, each date is in the allowed horizon, and a check reads them.
+        decision: >-
+          In the context of the pinned Maestro CLI, facing scanner ignores that
+          expired on 2026-12-06, we decided to review them against the newest
+          Maestro release, to achieve ignores that are in date or gone,
+          accepting a rebuild of the image.
+        acceptance_criteria:
+          - The newest Maestro release is checked for fixed jars first
+          - Each remaining Trivy entry has a path or cites its deviation, and a date inside vuln_ignore_max_days
+          - '.grype.yaml has a "# Review:" line with the same date'
+          - The self-CI turns on check_ignore_horizon
+        guardrail_refs:
+          - DOCKER-SEC-001
+        tasks:
+          - id: AND-IGNEXP-001-T1
+            status: done
+            title: Review the entries and turn on the check
+            instructions:
+              files:
+                - docker/android-maestro/.trivyignore.yaml
+                - .grype.yaml
+                - docs/guardrail-deviations.yml
+                - .github/workflows/
+            verification:
+              - check_ignore_horizon.py passes
+
+      - id: AND-IMGGUARD-001
+        status: done
+        title: Hold a bot change to the image until it is built and scanned
+        overview:
+          problem: >-
+            Dependabot pull request #78 changes android-maestro-image.yml. Its
+            build job passed, but scan / scan and the publish path were skipped,
+            and nothing required reports the skip. The commondevops pins are
+            still v6.12.0.
+          goal: >-
+            A Dependabot pull request that changes the image folder or its
+            workflow fails a required job that names how to build it.
+        decision: >-
+          In the context of the android-maestro image, whose scan needs secrets
+          that a Dependabot pull request does not get, facing a skipped scan
+          that no required job counts, we decided to call commondevops
+          common-image-guard with the image folder and list it in an aggregate
+          required job, to achieve no image change merged without a scan,
+          accepting that a maintainer moves such a change to a feature branch.
+        acceptance_criteria:
+          - Every commondevops pin is v6.30.0 or later, one pin everywhere
+          - An image-guard job calls common-image-guard with image_paths docker/ and the image workflow, and the required aggregate job needs it
+          - A Dependabot pull request that changes docker/android-maestro fails the required job
+        guardrail_refs:
+          - CI-044
+          - DOCKER-BUILD-003
+          - CI-034
+        tasks:
+          - id: AND-IMGGUARD-001-T1
+            status: done
+            title: Pin commondevops v6.30.0 and add the image guard to the required job
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+                - .github/workflows/android-maestro-image.yml
+            verification:
+              - actionlint and the commondevops policy checkers pass
+              - The local CI passes
+          - id: AND-IMGGUARD-001-T2
+            status: done
+            title: List stale ci-run versions of android-maestro with the registry sweep
+            instructions:
+              files:
+                - .github/workflows/artifact-sweep.yml
+            verification:
+              - A dispatch lists candidates with delete false and deletes nothing
+
+      - id: AND-LINKLINT-001
+        status: done
+        title: Run the link linter of the pinned version in local CI
+        overview:
+          problem: >-
+            scripts/lint-doc-links.py names methodologies 1.7.0 and runs in
+            local CI. Later versions skip more generated trees (.venv,
+            .pytest_cache, .terraform and others) and changed link handling, so
+            the local run and CI can disagree.
+          goal: Local CI and CI run the same version of the link linter.
+        decision: >-
+          In the context of scripts/check-ci-local.sh, facing a
+          lint-doc-links.py copied from methodologies 1.7.0 while CI runs a
+          newer linter, we decided to re-vendor it from the methodologies pin
+          with its header (or call the pinned linter), to achieve the same link
+          verdict locally and in CI, accepting a re-vendor with every pin move.
+        acceptance_criteria:
+          - The linter run by check-ci-local.sh is the version CI runs
+          - The local CI passes
+        guardrail_refs:
+          - CI-008
+          - DOC-LINT-001
+        tasks:
+          - id: AND-LINKLINT-001-T1
+            status: done
+            title: Re-vendor lint-doc-links.py from the methodologies pin
+            instructions:
+              files:
+                - scripts/lint-doc-links.py
+                - scripts/check-ci-local.sh
+            verification:
+              - The file equals the pinned blob apart from its header
