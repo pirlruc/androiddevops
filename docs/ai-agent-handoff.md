@@ -158,4 +158,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.13.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 — 1.13.0 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.13.0) on `69502d5` (PRs #103, #105, #106 and #109). The image release run, its signature and its attestation verify. The caller harness is green on 16eb1cc (<https://github.com/pirlruc/containerdevops/actions/runs/51240899009>; the Roborazzi pass case needed one re-run after a Maven Central 429). AND-002 is done: each caller has an issue to move to 1.13.0 (finsilo #225, medsilo #83, mat-aventuras #247, NjordLabs/heimdall #199). Open: AND-UI-001 (#83) until a caller turns on a quality mode, and AND-DEPPIP-001 (#107).*
+*Last updated: 2026-12-23 (AND-DEPPIP-001 done: scripts/ is a uv project).*

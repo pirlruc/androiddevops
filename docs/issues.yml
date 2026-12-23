@@ -898,7 +898,14 @@ milestones:
               - The file equals the pinned blob apart from its header
 
       - id: AND-DEPPIP-001
-        status: open
+        status: done
+        resolution: >-
+          A registry on an updates entry turns off external code, and the
+          Dependabot pip parser raises unexpected_external_code before it reads
+          any file. scripts/ moved to a uv project (pyproject.toml with
+          dependency groups and override-dependencies, uv.lock) under
+          package-ecosystem uv, keeping the github-private registry. The first
+          uv runs on 2026-12-23 ended in success.
         title: Find why Dependabot pip updates of the mobsfscan lock end in unexpected_external_code
         decision: >-
           In the context of the hash-locked mobsfscan requirements that
@@ -939,7 +946,11 @@ milestones:
           - SC-DEP-004
         tasks:
           - id: AND-DEPPIP-001-T1
-            status: open
+            status: done
+            resolution: >-
+              Fixed in #113: scripts/ is a uv project under package-ecosystem
+              uv, and the first Dependabot uv runs on main (51291084861 and
+              51291079411) ended in success.
             title: Read the updater log, reproduce the failing step and fix it
             instructions:
               files:
