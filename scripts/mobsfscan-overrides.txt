@@ -1,9 +1,11 @@
 # semgrep 1.172.0 (required by mobsfscan 1.1.0) pins mcp 1.23.3.
-# The override installs mcp 2.3.0. import mcp succeeds beside semgrep 1.183.0.
+# The override installs mcp 2.3.0. import mcp succeeds beside semgrep 1.187.0.
 # semgrep still declares opentelemetry-api ~=1.37. The CLI import of the
 # 1.37 exporter against the overridden 1.45 API stays a known mismatch.
-semgrep==1.186.0
-wcmatch>=11.2
+# wcmatch 13.0.1 fixes GHSA-5fhc-4v76-7q52. 13.0.2 and bracex 3.4 are inside the 7-day cooldown.
+semgrep==1.187.0
+wcmatch==13.0.1
+bracex==3.3
 mcp==2.3.0
 pyjwt[crypto]==2.15.1
 opentelemetry-api==1.45.2
