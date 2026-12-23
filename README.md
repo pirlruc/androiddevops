@@ -63,7 +63,8 @@ Tag `1.8.0` points at that digest. Do not install Maestro on the host.
 
 | Workflow | Purpose |
 | --- | --- |
-| [android-gradle-ci.yml](.github/workflows/android-gradle-ci.yml) | JDK, Android SDK, wrapper check, one Gradle command |
+| [android-gradle-ci.yml](.github/workflows/android-gradle-ci.yml) | JDK, Android SDK, wrapper check, one Gradle command, opt-in Roborazzi, compose-lint and apiCheck gates |
+| [android-jni-checks.yml](.github/workflows/android-jni-checks.yml) | Host ASan and UBSan with ctest, and a JVM test under `-Xcheck:jni` |
 | [android-codeql.yml](.github/workflows/android-codeql.yml) | CodeQL java-kotlin, manual build |
 | [android-mobsf.yml](.github/workflows/android-mobsf.yml) | mobsfscan with a hash-pinned install |
 | [android-apk-sbom.yml](.github/workflows/android-apk-sbom.yml) | Runtime-classpath CycloneDX and osv-scanner |
