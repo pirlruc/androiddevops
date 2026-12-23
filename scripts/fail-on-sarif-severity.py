@@ -86,11 +86,11 @@ def as_float(value: object) -> float | None:
     NaN and infinity are not scores: NaN compares below every band, so it
     would read as low and pass the gate. Booleans are not scores either.
     """
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
     try:
-        number = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError, OverflowError):
+        number = float(value)
+    except (ValueError, OverflowError):
         return None
     return number if math.isfinite(number) else None
 
