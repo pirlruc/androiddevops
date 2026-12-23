@@ -35,6 +35,10 @@ if [[ -f docs/guardrails/android/profile.thresholds.yml ]]; then
 	done
 fi
 
+# Shellcheck, actionlint, and semgrep at the versions and with the arguments of the
+# commondevops pin (common-doc-verify, common-infra-lint, common-secrets-sast).
+bash scripts/check-lint-parity.sh
+
 queued=""
 if command -v actionlint >/dev/null 2>&1; then
 	actionlint .github/workflows/*.yml

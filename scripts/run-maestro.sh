@@ -26,11 +26,13 @@ sdk="${ANDROID_HOME:-${HOME}/Android/Sdk}"
 os="$(docker info --format '{{.OperatingSystem}}' 2>/dev/null || true)"
 net="--network host"
 relay=""
-if printf '%s' "${os}" | grep -q "Docker Desktop"; then
+case "${os}" in
+*"Docker Desktop"*)
 	adb -a start-server >/dev/null 2>&1 || true
 	net="--add-host=host.docker.internal:host-gateway"
 	relay="-e ADB_SERVER_SOCKET=tcp:host.docker.internal:5037"
-fi
+	;;
+esac
 
 mount=""
 path_env=""

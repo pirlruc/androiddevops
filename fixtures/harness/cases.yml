@@ -15,6 +15,22 @@ copy:
   gradle-app: fixtures/gradle-app
   mobsf: fixtures/mobsf
 files:
+  # The weak cipher of the android-mobsf fail case. It is written into the
+  # caller here and not kept as a file, because the secrets-sast semgrep job of
+  # this repository would report it and an ignore would be a suppression (CI-067).
+  mobsf/fail/Insecure.java: |
+    package fixture;
+
+    import javax.crypto.Cipher;
+
+    /** A weak cipher: the semgrep rule weak_cipher is a high finding. */
+    final class Insecure {
+        private Insecure() {}
+
+        static Cipher weakCipher() throws Exception {
+            return Cipher.getInstance("DES");
+        }
+    }
   README.md: |
     # Caller harness
 
@@ -34,7 +50,7 @@ cases:
     why: Needs KVM and an Android app with instrumented tests. The fixture is a JVM project.
   android-codeql:
     why: No fixture has a CodeQL finding yet. The fixture project builds, so a pass call would need a build_command of its own.
-  # The fail case has one semgrep finding, weak_cipher. A scan that ran without
+  # The fail case has one semgrep finding, weak_cipher (a file written by `files:`). A scan that ran without
   # semgrep would pass it, so this pair also covers the fail-closed engine check.
   android-mobsf:
     github_only: [pass, fail]

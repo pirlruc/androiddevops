@@ -99,6 +99,15 @@ move any of them, and run `semgrep --version` from the installed lock.
 command in its header). Honour the 7-day Dependabot cooldown with
 `--exclude-newer` when compiling.
 
+`scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
+v6.31.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
+shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
+--config auto`, the hash lock of that pin) the way the docs, infra-lint and
+secrets-sast jobs do. Keep its `CDO_SHA` equal to the pin in `devops-ci.yml`.
+The host shellcheck can be older and miss rules such as SC2337. Do not keep a
+file in the tree that semgrep reports on purpose: write it from the harness
+`files:` instead, and do not add an ignore (CI-067).
+
 Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app`.
 Run `caller_harness.py push` from commondevops v6.31.0 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.

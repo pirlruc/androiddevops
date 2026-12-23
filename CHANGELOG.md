@@ -28,8 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `android-mobsf.yml` ran mobsfscan without semgrep on `PATH` and with an unimportable semgrep, so it passed with only its engine-free rules. It now puts the venv on `PATH`, runs `semgrep --version`, and fails on any engine error in the report (CI-035). The harness has a pass and a fail case for it.
+- `scripts/emulator-run.sh` no longer pipes into `grep -q` under pipefail (SC2337 of shellcheck 0.12.0), and `scripts/run-maestro.sh` tests the Docker OS name with `case`.
+- The `android-mobsf` fail case of the harness writes its weak-cipher Java file from `fixtures/harness/cases.yml`, so the secrets-sast semgrep job has nothing to report (CI-067).
 - `android-maestro` image builds again. The `curl` pin moved to `8.5.0-2ubuntu10.17`, which Ubuntu noble still serves.
 - `android-maestro-image.yml` scan is blocking and reads the Trivy ignore file. `publish` needs `build` and `scan`. A pull request run cancels the previous one and a release or dispatch run never does. Build, scan, and publish skip a fork or Dependabot pull request.
+
+### Added (local CI)
+
+- `scripts/check-lint-parity.sh` runs shellcheck 0.12.0 and actionlint at the commondevops v6.31.0 pin and semgrep 1.189.0 with `--error --config auto`, as the CI jobs do. `check-ci-local.sh` calls it.
 
 ### Removed
 
