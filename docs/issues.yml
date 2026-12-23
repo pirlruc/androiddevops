@@ -1215,3 +1215,36 @@ milestones:
                 - .github/workflows/security.yml
             verification:
               - A local run of check_eol.py names the Ubuntu release of the base
+      - id: AND-SELFCALL-001
+        status: open
+        title: Decide whether an in-repo caller replaces the dismissed CodeQL alerts
+        decision: In the context of six CodeQL alerts on the scripts checkout that are dismissed as
+          false positives, facing a new alert number each time that checkout moves in a file, we
+          propose to call the reusable workflows from devops-ci.yml on the fixtures, to achieve a
+          resolved trigger and a self-test on each pull request, accepting one zizmor self-repository
+          ignore until actionlint accepts the $/ form, and more runner minutes.
+        overview:
+          problem: CodeQL finds no trigger for a reusable workflow without a caller in the repository,
+            so it reads each expression in a checkout ref as untrusted. The dismissals need a review
+            every 14 days (CI-067).
+          goal: The alerts are fixed without a dismissal, or the reason to keep the dismissals is
+            recorded.
+        acceptance_criteria:
+          - The maintainer chose between the in-repo caller and the dismissals
+          - With the caller, CodeQL reports no untrusted checkout for a called workflow, and the
+            CI-067 entry covers only the zizmor ignore
+        guardrail_refs:
+          - CI-034
+          - CI-067
+        tasks:
+          - id: AND-SELFCALL-001-T1
+            status: open
+            title: Measure the caller and bring the choice to the CI-067 review
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+                - docs/guardrail-deviations.yml
+            verification:
+              - A local CodeQL run with a caller of android-release-apk and android-apk-sbom reports
+                neither file
+              - The runner minutes of the self-test are in the issue
