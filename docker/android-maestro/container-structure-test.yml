@@ -7,7 +7,7 @@ commandTests:
   - name: maestro version
     command: "maestro"
     args: ["--version"]
-    expectedOutput: ["2.12.1"]
+    expectedOutput: ["2.14.0"]
     exitCode: 0
   - name: "no setuid or setgid files"
     command: "sh"

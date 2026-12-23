@@ -69,12 +69,7 @@ if [ -f docker/android-maestro/Dockerfile ]; then
 		export DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
 	fi
 	docker build -t android-maestro:local docker/android-maestro
-	cst_bin="$(mktemp)"
-	curl -sSfL --retry 5 --retry-delay 2 -o "${cst_bin}" \
-		https://github.com/GoogleContainerTools/container-structure-test/releases/download/v1.19.3/container-structure-test-linux-amd64
-	echo "fa0fa333bb6ba5c14065e7468d2904f5c82d021d7e1c763c9a45c5f2fbe9ff5f  ${cst_bin}" | sha256sum -c
-	chmod +x "${cst_bin}"
-	"${cst_bin}" test --image android-maestro:local \
-		--config docker/android-maestro/container-structure-test.yml
-	rm -f "${cst_bin}"
+	# hadolint, base image age, structure test, size, dive, dockle, Trivy, and
+	# Grype, with the scripts of the pinned containerdevops release.
+	bash scripts/check-image-gates.sh android-maestro:local
 fi

@@ -16,7 +16,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request run is safe to cancel. The others can publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -27,11 +28,11 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       dockerfile: docker/android-maestro/Dockerfile
       working_directory: .
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
       runner_image: ""
       run_infra_lint: false
       run_secrets_scan: true
@@ -39,17 +40,24 @@ jobs:
 
   build:
     needs: [lint]
+    # The build pushes a handoff image to GHCR. A fork or Dependabot pull
+    # request token cannot write packages, so the build and the jobs that
+    # need it do not run for those.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       context: docker/android-maestro
       dockerfile: docker/android-maestro/Dockerfile
       image_name: android-maestro:ci
       artifact_name: container-image-android-maestro
       handoff_package: android-maestro
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
       blocking: true
       size_class: ci_toolchain
       structure_test_config: docker/android-maestro/container-structure-test.yml
@@ -57,40 +65,43 @@ jobs:
 
   scan:
     needs: build
+    if: always() && needs.build.result == 'success'
     permissions:
       actions: read
       contents: read
       security-events: write
       packages: read
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-android-maestro
       sarif_category: trivy-android-maestro
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
       pkg_types: os,library
-      ignorefile: none
-      blocking: false
+      ignorefile: docker/android-maestro/.trivyignore.yaml
+      blocking: true
 
   publish:
-    needs: [build]
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    needs: [build, scan]
+    if: >-
+      always() && needs.build.result == 'success' && needs.scan.result == 'success' &&
+      (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       context: docker/android-maestro
       dockerfile: docker/android-maestro/Dockerfile
       image_name: android-maestro
-      scripts_ref: ae9dbee9e4537bd3a0b533de3bad011cb44b201e
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
       platforms: linux/amd64
       tag_latest: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       image_title: android-maestro
-      image_description: Maestro CLI 2.12.1 on Temurin 25 for Android device flows.
+      image_description: Maestro CLI 2.14.0 on Temurin 25 for Android device flows.
       image_documentation: https://github.com/pirlruc/androiddevops
       image_url: https://github.com/pirlruc/androiddevops
       sign: ${{ github.event.repository.visibility == 'public' }}
@@ -100,11 +111,10 @@ jobs:
 
   release-digests:
     needs: [publish]
-    if: github.event_name == 'release' && needs.publish.result == 'success'
+    if: always() && github.event_name == 'release' && needs.publish.result == 'success'
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       images: ghcr.io/${{ github.repository_owner }}/android-maestro:${{ github.event.release.tag_name }}
-      scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
