@@ -5,6 +5,11 @@ name: Android Gradle CI (reusable)
 on:
   workflow_call:
     inputs:
+      concurrency_suffix:
+        description: Distinguishes parallel calls of this workflow in one caller run (CI-058). Leave empty for a single call.
+        required: false
+        type: string
+        default: ""
       scripts_ref:
         description: Full commit SHA of androiddevops. Must match the uses pin.
         required: true
@@ -122,10 +127,10 @@ on:
 
 permissions: {}
 
-# CI-002
+# Only a superseded pull request run is cancelled. Callers may pass concurrency_suffix when they call this workflow more than once.
 concurrency:
-  group: ${{ format('{0}-{1}', github.workflow, github.ref) }}
-  cancel-in-progress: true
+  group: android-gradle-ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.concurrency_suffix }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gradle:
@@ -273,7 +278,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/androiddevops
-          ref: ${{ inputs.scripts_ref }}
+          ref: ${{ inputs.scripts_ref || github.sha }}
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .androiddevops
