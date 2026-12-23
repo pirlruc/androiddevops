@@ -150,12 +150,12 @@ lists its own in the release notes):
 
 | Image | Index | linux/amd64 |
 | --- | --- | --- |
-| android-maestro 1.13.0 | `sha256:e88ff60e1d3675a81e0deb0f771d8b52ea50236bc5fbad23d78a0b70957a3abb` | `sha256:c1c9f2ebb93be25d63f979d8bddd7f9371bca0cf8752bf19dc90fe22b09b0007` |
+| android-maestro 1.14.0 | `sha256:f7d846c1c91d6f8f903dd1512e1039fb33529ee9ad4aaadc17f3b0e53bbd3fcc` | `sha256:767e3a4eadd3de8157c08392ce736f679b8ea71b32bd29b354682cfb702ecd53` |
 
-The 1.13.0 index carries a keyless signature and an SLSA provenance
-attestation from containerdevops `container-publish.yml` for `refs/tags/1.13.0`
-(`69502d5`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
+The 1.14.0 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
+(`4fcd6dd`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.14.0: android-mobsf installs from scripts/uv.lock).*
+*Last updated: 2026-12-23 (1.14.0 image digests recorded).*
