@@ -63,7 +63,7 @@ ignore-horizon, schedule-liveness, workflow-policy, workflow-jobs, nested-pin
 and link checks, skipped for Dependabot), `suppressions`, `scaffold`,
 `threshold-drift` (scripts/android and kotlin thresholds against the pinned
 guardrails), `codeql` (python, actions), `image-guard` (`docker/`), `tests`
-(hash-locked pytest from `scripts/requirements-test.txt`) and `required`
+(`uv lock --check`, then pytest from the `test` group of `scripts/uv.lock`) and `required`
 (`common-required-jobs`, needs every other job). The default-branch ruleset
 still requires `pins` and `scaffold / verify`. Switching it to `required` is a
 maintainer action. `check_rescan_parity` stays off: the checker only reads
@@ -89,9 +89,15 @@ from the 2.14.0 sources is released.
 bash scripts/check-ci-local.sh
 ```
 
-The mobsfscan lock is `scripts/requirements-mobsfscan.txt`, compiled from
-`scripts/requirements-mobsfscan.in` with `scripts/mobsfscan-overrides.txt`.
-The command is the lock header. Do not hand-edit the lock.
+The script tools are one uv project: `scripts/pyproject.toml` (dependency
+groups `mobsfscan` and `test`, overrides in `[tool.uv] override-dependencies`)
+and its hash lock `scripts/uv.lock`. After a change to the pyproject run
+`uv lock --project scripts`; `uv lock --check` in the tests job and in
+`check-ci-local.sh` fails a stale lock (SC-DEP-007). Do not hand-edit the lock.
+Dependabot updates it under `package-ecosystem: uv`. A `pip` entry cannot work
+here: the submodule clone needs the `github-private` registry, a registry turns
+off external code, and the pip parser then fails every run with
+`unexpected_external_code`. pip-compile also drops the overrides.
 
 android-mobsf fails closed when semgrep cannot load (CI-035): it puts the venv
 on PATH, runs `semgrep --version`, and `scripts/check-mobsfscan-engine.py` fails
@@ -101,9 +107,8 @@ with only its engine-free rules. The overrides now hold mcp 1.30.0 and one
 consistent opentelemetry set (1.45.3, 0.66b3). Keep them consistent when you
 move any of them, and run `semgrep --version` from the installed lock.
 
-`scripts/requirements-test.txt` is the hash lock for pytest (regenerate with the
-command in its header). Honour the 7-day Dependabot cooldown with
-`--exclude-newer` when compiling.
+When you re-lock by hand, honour the 7-day Dependabot cooldown with
+`uv lock --upgrade --exclude-newer <date>`.
 
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
 v6.31.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned

@@ -78,14 +78,21 @@ jobs:
         with:
           python-version: ${{ inputs.python_version }}
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.0"
+          enable-cache: false
+
       - name: Install mobsfscan from the hash lock
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/.ci-venv
         run: |
           set -euo pipefail
-          python3 -m venv .ci-venv
-          # --no-deps: the lock overrides semgrep's exact pins. A resolver
-          # rejects that. The lock already lists every distribution.
-          .ci-venv/bin/pip install --require-hashes --no-deps \
-            -r .androiddevops/scripts/requirements-mobsfscan.txt
+          # --frozen installs exactly what scripts/uv.lock lists and checks every
+          # hash. The lock carries the overrides for semgrep's exact pins
+          # (scripts/pyproject.toml), so nothing is resolved here.
+          uv sync --frozen --no-install-project --only-group mobsfscan \
+            --project .androiddevops/scripts --python "$(command -v python3)"
 
       - name: MobSF source scan
         env:
