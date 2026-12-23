@@ -7,10 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every reusable `android-*.yml` workflow takes an optional `concurrency_suffix` input (default empty). `android-codeql.yml` also puts it in its SARIF category and artifact name (CI-058, AND-CONC-001).
+- `fixtures/harness/cases.yml` and `fixtures/gradle-app` give the caller harness a pass and a fail call for `android-gradle-ci.yml` and the reason for the other workflows (AND-REQUIRED-001).
+- `artifact-sweep.yml`, and a list-only registry sweep of `android-maestro` in `security.yml` (AND-IMGGUARD-001).
+- A weekly blocking rescan of the newest released `android-maestro` image in `security.yml`.
+- Self-CI jobs `suppressions`, `threshold-drift`, `codeql`, `image-guard` and the aggregate `required`. `scripts/requirements-test.txt` is a hash lock for pytest.
+
 ### Changed
 
+- Self-CI pins commondevops v6.31.0, containerdevops 6.26.0, guardrails 1.23.0 and github-scaffold 1.23.0. The agent files, rules and the vendored `lint-doc-links.py` (methodologies 1.19.0) come from the infra archetype sync (AND-OPS-001, AND-LINKLINT-001).
+- Reusable concurrency groups start with the workflow name and carry `github.workflow`, `github.ref` and `concurrency_suffix`, with no run id. Only a superseded pull request run is cancelled, and a release APK build never is.
+- Reusable checkouts of this repository use `inputs.scripts_ref || github.sha`.
+- Dependabot: the `pip` entry uses the `github-private` registry, so it can clone the private submodules, and every ecosystem has a security-updates group.
+- `github/codeql-action` v4.39.5 and `gradle/actions/setup-gradle` v6.4.1 (supersedes Dependabot #78).
+- The mobsfscan lock moves to wcmatch 13.0.1 (GHSA-5fhc-4v76-7q52), bracex 3.3 and semgrep 1.187.0.
+
 - `android-apk-sbom` takes `dependencies_task` so a caller whose application module is not `:app` can print that module's runtime classpath.
-- Called MobSF and APK SBOM jobs use the run id in their concurrency group. `github.workflow` is the caller name, so two calls from one workflow were cancelling each other.
+- Called MobSF and APK SBOM jobs use the run id in their concurrency group. `github.workflow` is the caller name, so two calls from one workflow were cancelling each other. (Replaced by the groups above.)
+
+### Removed
+
+- The SC-SIGN-001 deviation: the repository is public and the published image carries a keyless signature.
+- The self-CI zizmor and pytest `pip install` steps without hashes (Scorecard PinnedDependencies). `ops-repo-ci` runs actionlint and zizmor.
+- The `catthehacker` job image workaround. The ops-repo-ci default image has gzip.
 
 ### Fixed
 

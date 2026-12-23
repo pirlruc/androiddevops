@@ -23,8 +23,16 @@ jobs:
       checkout_token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Every workflow takes `scripts_ref` (required, 40 hex characters) and the
-optional secret `checkout_token`.
+Every workflow takes `scripts_ref` (required, 40 hex characters, except
+`android-jvm-fuzz.yml`) and the optional secret `checkout_token`.
+
+Every reusable workflow also takes `concurrency_suffix` (default empty). Its
+concurrency group is the workflow name, `github.workflow`, `github.ref`, and that
+suffix (CI-058), so two workflows in one caller do not cancel each other. Pass
+a distinct suffix when one caller calls the same workflow twice, for example in
+a matrix. Only a superseded pull request run is cancelled. `android-release-apk.yml`
+is never cancelled. `android-codeql.yml` also puts the suffix in its SARIF category
+and artifact name.
 
 ## `android-gradle-ci.yml`
 
@@ -126,7 +134,7 @@ The keystore file is removed when the step exits. A signed build must
 produce `app-release.apk`. Gradle dependency cache is off on this job.
 
 Pass that artifact name to
-[common-release](https://github.com/pirlruc/commondevops/blob/v6.12.0/.github/workflows/common-release.yml)
+[common-release](https://github.com/pirlruc/commondevops/blob/v6.31.0/.github/workflows/common-release.yml)
 `release_artifact` from a later job in the same run. common-release writes the
 `.sha256` files. The caller job cannot set `environment` on this workflow; the
 `environment` input is what selects it.
