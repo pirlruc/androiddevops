@@ -63,7 +63,7 @@ on:
         description: android-maestro image pinned by digest. The default is the newest release (CI-062).
         required: false
         type: string
-        default: ghcr.io/pirlruc/android-maestro@sha256:abf8d834ad340f53637cc17f26465ed9e9428b4a9c072773a3762e14bf194d83
+        default: ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private

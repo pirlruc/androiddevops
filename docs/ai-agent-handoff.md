@@ -47,9 +47,14 @@ today and has the same limit once it is private. Pass
 `COMMONDEVOPS_READ_TOKEN` when that happens. `github.token` is the fallback
 while commondevops is public.
 
-`docs/guardrail-deviations.yml` holds no active entry: SC-SIGN-001 is retired
-(public repo, signed image) and DOCKER-SEC-001 is retired (Maestro 2.14.0 has no
-high or critical findings, and the scanner ignore files are empty). CI-032 is
+`docs/guardrail-deviations.yml` holds one entry, CI-067 (review 2027-01-06): the
+CodeQL `actions/untrusted-checkout/medium` alerts on the scripts checkout of the
+reusable workflows are false positives. Moving that checkout in a file gives its
+alert a new number, as #46 became #49 in 1.16.0. An in-repo caller of a workflow
+clears its alert, but zizmor flags the local `./` call (AND-SELFCALL-001).
+SC-SIGN-001 is retired (public repo, signed image) and DOCKER-SEC-001 is retired
+(Maestro 2.14.0 has no high or critical findings, and the scanner ignore files
+are empty). CI-032 is
 retired. The repo is public. REL-PUB-004 is retired: callers pass `environment`
 and this repo has no publish token. Dependabot `registries:` in
 `.github/dependabot.yml` is active.
@@ -164,12 +169,12 @@ lists its own in the release notes):
 
 | Image | Index | linux/amd64 |
 | --- | --- | --- |
-| android-maestro 1.15.1 | `sha256:abf8d834ad340f53637cc17f26465ed9e9428b4a9c072773a3762e14bf194d83` | `sha256:31e6043d21643e6cc270d7a5cc9e6df2a55097c0e3acf54ee09ecca2d2035f6b` |
+| android-maestro 1.16.0 | `sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8` | `sha256:1d23dade9d94423605ed30e8af1543c74ed86b154129144d5fef9363fb432140` |
 
-The 1.15.1 index carries a keyless signature and an SLSA provenance
-attestation from containerdevops `container-publish.yml` for `refs/tags/1.15.1`
-(`66902da`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
+The 1.16.0 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
+(`e0ef65f`). `scripts/verify-image-signature.sh` of containerdevops 6.27.0
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.15.1; README and the android-emulator maestro_image default pin the 1.15.1 image).*
+*Last updated: 2026-12-23 (release 1.16.0; README and the android-emulator maestro_image default pin the 1.16.0 image).*
