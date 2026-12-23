@@ -22,7 +22,7 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
       shell_scripts: scripts/*.sh
@@ -48,7 +48,7 @@ jobs:
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
       shell_scripts: scripts/*.sh
@@ -65,7 +65,7 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: true
       scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
