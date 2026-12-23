@@ -140,11 +140,17 @@ because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
 deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
 `android-maestro:local`, then `scripts/check-image-gates.sh` runs the
 containerdevops 6.26.0 build gates (hadolint, base image age, structure test
-1.19.3, size, dive, dockle, Trivy, Grype). The published digest from the 1.10.0
-release (1.12.2 and later list theirs in the release notes):
+1.19.3, size, dive, dockle, Trivy, Grype). The newest published digests (every release
+lists its own in the release notes):
 
-| Image | Digest |
-| --- | --- |
-| android-maestro 1.10.0 linux/amd64 | `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0` |
+| Image | Index | linux/amd64 |
+| --- | --- | --- |
+| android-maestro 1.13.0 | `sha256:e88ff60e1d3675a81e0deb0f771d8b52ea50236bc5fbad23d78a0b70957a3abb` | `sha256:c1c9f2ebb93be25d63f979d8bddd7f9371bca0cf8752bf19dc90fe22b09b0007` |
 
-*Last updated: 2026-12-23 — 1.13.0 is cut from main (PRs #103, #105 and #106): Maestro 2.14.0 image with no deviations; guardrails and scaffold 1.23.0, commondevops v6.31.0 and containerdevops 6.26.0; the required job; concurrency_suffix on every reusable; the opt-in quality modes and android-jni-checks.yml. The caller harness is green on 16eb1cc (<https://github.com/pirlruc/containerdevops/actions/runs/51240899009>; the Roborazzi pass case needed one re-run after a Maven Central 429). Open: AND-UI-001 (#83) until callers adopt the modes, AND-002 (#3) caller adoption, AND-DEPPIP-001 (#107).*
+The 1.13.0 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/1.13.0`
+(`69502d5`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
+verifies both. The package is private, so pass `REGISTRY_TOKEN` with
+`read:packages`.
+
+*Last updated: 2026-12-23 — 1.13.0 is [published](https://github.com/pirlruc/androiddevops/releases/tag/1.13.0) on `69502d5` (PRs #103, #105, #106 and #109). The image release run, its signature and its attestation verify. The caller harness is green on 16eb1cc (<https://github.com/pirlruc/containerdevops/actions/runs/51240899009>; the Roborazzi pass case needed one re-run after a Maven Central 429). AND-002 is done: each caller has an issue to move to 1.13.0 (finsilo #225, medsilo #83, mat-aventuras #247, NjordLabs/heimdall #199). Open: AND-UI-001 (#83) until a caller turns on a quality mode, and AND-DEPPIP-001 (#107).*

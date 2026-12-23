@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `android-gradle-ci.yml` passes the validated quality task to the quality gate through a step output instead of `GITHUB_ENV`, which clears the CodeQL `actions/envvar-injection` alert (CI-037).
+- README pins the 1.13.0 `android-maestro` index digest. It used to pin 1.8.0.
+
 ## [1.13.0] - 2026-12-23
 
 ### Added

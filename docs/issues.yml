@@ -44,7 +44,14 @@ milestones:
               - CI-018
 
       - id: AND-002
-        status: deferred
+        status: done
+        resolution: >-
+          Every Android caller now calls the reusable workflows instead of
+          inline jobs. On 2026-12-23 finsilo, medsilo and mat-aventuras pinned
+          1.12.2 (ba380335), and NjordLabs/heimdall pinned untagged commits
+          (37f27741, 64265590). Moving to 1.13.0 is owned by each caller:
+          pirlruc/finsilo#225, pirlruc/medsilo#83, pirlruc/mat-aventuras#247
+          and NjordLabs/heimdall#199.
         title: Callers other than mat-aventuras adopt the reusable workflows
         overview:
           problem: >-
@@ -936,3 +943,54 @@ milestones:
                 - scripts/mobsfscan-overrides.txt
             verification:
               - The Dependabot pip run for scripts/ on main has conclusion success
+
+      - id: AND-CQL-001
+        status: open
+        title: Close the code-scanning alerts that the self-CI CodeQL and Scorecard runs opened
+        decision: >-
+          In the context of the actions CodeQL analysis that the self-CI runs
+          since 1.13.0, facing six actions/untrusted-checkout alerts on the
+          scripts checkouts that CI-034 and GR-INREF-001 prescribe (validated
+          scripts_ref with a github.sha fallback) and two Scorecard
+          BinaryArtifacts alerts on fixture Gradle wrapper jars, we decided to
+          find why the same pattern raises no alert in commondevops before
+          changing the checkouts, and to close each alert by a fix or a cited
+          deviation, to achieve an alert list that only holds real findings,
+          accepting that the alerts stay open until then.
+        overview:
+          problem: >-
+            CodeQL reports actions/untrusted-checkout/medium on the
+            `ref: inputs.scripts_ref || github.sha` checkout of android-apk-sbom,
+            android-codeql, android-emulator, android-gradle-ci, android-mobsf
+            and android-release-apk (alerts 41 to 46). The ref is validated as a
+            40-character SHA in the step before, as CI-034 requires. The
+            commondevops reusables use the same pattern with no open alert.
+            Dismissing the alerts would be a suppression (CI-067). Scorecard
+            BinaryArtifacts flags fixtures/gradle-app and fixtures/android-app
+            gradle-wrapper.jar (alerts 40 and 47).
+          goal: >-
+            Each alert is closed by a change that CodeQL or Scorecard accepts,
+            or by an entry in docs/guardrail-deviations.yml that cites the rule.
+        acceptance_criteria:
+          - The difference between these checkouts and the commondevops ones is identified
+          - Alerts 41 to 46 are fixed, or covered by a cited deviation, and none is dismissed in the UI
+          - The fixture wrapper jars are generated at harness time or covered by a cited deviation
+        guardrail_refs:
+          - CI-034
+          - CI-037
+          - CI-067
+        tasks:
+          - id: AND-CQL-001-T1
+            status: open
+            title: Find why the scripts checkouts are flagged and fix or record them
+            instructions:
+              files:
+                - .github/workflows/android-apk-sbom.yml
+                - .github/workflows/android-codeql.yml
+                - .github/workflows/android-emulator.yml
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/android-mobsf.yml
+                - .github/workflows/android-release-apk.yml
+                - fixtures/harness/cases.yml
+            verification:
+              - The code-scanning alert list has no open actions/untrusted-checkout or BinaryArtifacts alert without a cited deviation
