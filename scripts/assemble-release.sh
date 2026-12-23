@@ -42,8 +42,7 @@ else
 	# are environment variables. A properties file does, and it keeps the
 	# passwords off the Gradle command line.
 	for value in "${KEYSTORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}"; do
-		# shellcheck disable=SC1003
-		if [[ ${value} == *$'\n'* || ${value} == *'#'* || ${value} == *'\'* ]]; then
+		if [[ ${value} == *$'\n'* || ${value} == *'#'* || ${value} == *\\* ]]; then
 			fail "a signing secret contains a newline, hash, or backslash"
 		fi
 	done

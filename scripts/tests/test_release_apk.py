@@ -93,6 +93,8 @@ def test_no_properties_file_is_left(project: Path) -> None:
         ({}, "keystore secrets are empty"),
         ({**SIGNING, "KEY_ALIAS": ""}, "alias or a password is empty"),
         ({**SIGNING, "KEY_PASSWORD": "a#b"}, "contains a newline, hash"),
+        ({**SIGNING, "KEY_PASSWORD": "a\\b"}, "contains a newline, hash"),
+        ({**SIGNING, "KEY_ALIAS": "a\nb"}, "contains a newline, hash"),
         ({**SIGNING, "KEYSTORE_BASE64": "%%%"}, "is not base64"),
         ({**SIGNING, "KEYTOOL_EXIT": "1"}, "does not open"),
     ],
