@@ -725,7 +725,7 @@ milestones:
               - A caller runs two of them in parallel
 
       - id: AND-REQUIRED-001
-        status: open
+        status: done
         title: Block a merge on every failed job and test the workflows from another repository
         overview:
           problem: >-
@@ -760,7 +760,7 @@ milestones:
             verification:
               - check_workflow_jobs passes
           - id: AND-REQUIRED-001-T2
-            status: open
+            status: done
             title: Add the case file for the caller harness
             instructions:
               files:
