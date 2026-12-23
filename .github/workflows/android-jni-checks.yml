@@ -187,8 +187,8 @@ jobs:
           log="${RUNNER_TEMP}/checkjni.log"
           # The log is read below even when Gradle fails.
           status=0
-          # shellcheck disable=SC2086
-          ./gradlew --no-daemon ${GRADLE_ARGS} 2>&1 | tee "${log}" || status=$?
+          read -r -a args <<< "${GRADLE_ARGS}"
+          ./gradlew --no-daemon "${args[@]}" 2>&1 | tee "${log}" || status=$?
           if grep -q "WARNING in native method" "${log}"; then
             echo "::error::JNI-BUILD-002: -Xcheck:jni reported a WARNING in native method"
             grep "WARNING in native method" "${log}"
