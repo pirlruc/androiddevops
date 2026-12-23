@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `android-apk-sbom` takes `dependencies_task` so a caller whose application module is not `:app` can print that module's runtime classpath.
 - Called MobSF and APK SBOM jobs use the run id in their concurrency group. `github.workflow` is the caller name, so two calls from one workflow were cancelling each other.
 
+### Fixed
+
+- `android-maestro` image builds again. The `curl` pin moved to `8.5.0-2ubuntu10.17`, which Ubuntu noble still serves.
+- `android-maestro-image.yml` scan is blocking and reads the Trivy ignore file. `publish` needs `build` and `scan`. A pull request run cancels the previous one and a release or dispatch run never does. Build, scan, and publish skip a fork or Dependabot pull request.
+
+### Security
+
+- `android-maestro` ships Maestro CLI 2.14.0 (was 2.12.1). Trivy and Grype report no HIGH or CRITICAL finding, so all 26 ignores in `docker/android-maestro/.trivyignore.yaml` and `.grype.yaml` are gone. The image upgrades `libc6`, `libc-bin`, `locales`, `login`, and `passwd` to the fixed Ubuntu versions.
+- `android-maestro-image.yml` pins containerdevops 6.26.0 and commondevops v6.31.0, and drops the deprecated `scripts_ref` from the release digest job.
+
 ## [1.12.2] - 2026-11-26
 
 ### Changed

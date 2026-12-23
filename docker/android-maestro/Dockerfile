@@ -16,10 +16,10 @@ FROM eclipse-temurin:25-jre-noble@sha256:f3dd0838e69b881cc382237d5901e74ae3705b1
 COPY maestro.sha256 /tmp/maestro.sha256
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-         curl=8.5.0-2ubuntu10.16 \
+         curl=8.5.0-2ubuntu10.17 \
          unzip=6.0-28ubuntu4.1 \
     && curl -fsSL --retry 5 --retry-delay 2 -o /tmp/maestro.zip \
-        https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.12.1/maestro.zip \
+        https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip \
     && sha256sum -c /tmp/maestro.sha256 \
     && unzip -q /tmp/maestro.zip -d /opt \
     && rm -rf /var/lib/apt/lists/* /tmp/maestro.zip /tmp/maestro.sha256
@@ -29,7 +29,7 @@ USER 1000:1000
 FROM eclipse-temurin:25-jre-noble@sha256:f3dd0838e69b881cc382237d5901e74ae3705b1056ad964b2e0e523b174fef99
 
 LABEL org.opencontainers.image.title="android-maestro" \
-      org.opencontainers.image.description="Maestro CLI 2.12.1 on Temurin 25. Non-root 1000:1000. Uses a host adb server." \
+      org.opencontainers.image.description="Maestro CLI 2.14.0 on Temurin 25. Non-root 1000:1000. Uses a host adb server." \
       org.opencontainers.image.source="https://github.com/pirlruc/androiddevops" \
       org.opencontainers.image.vendor="pirlruc" \
       org.opencontainers.image.licenses="Apache-2.0"
@@ -38,6 +38,19 @@ ENV PATH="/opt/maestro/bin:${PATH}" \
     HOME=/home/ci \
     MAESTRO_CLI_NO_ANALYTICS=1 \
     MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+
+# DOCKER-SEC-001: the base digest lags two Ubuntu security fixes (glibc,
+# shadow). Raise those packages to the fixed versions. This runs before the
+# setuid strip below, because the shadow upgrade restores those bits. Drop
+# a pin once the base digest carries that version or newer.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+         libc6=2.39-0ubuntu8.13 \
+         libc-bin=2.39-0ubuntu8.13 \
+         locales=2.39-0ubuntu8.13 \
+         login=1:4.13+dfsg1-4ubuntu3.4 \
+         passwd=1:4.13+dfsg1-4ubuntu3.4 \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN if ! id -u 1000 >/dev/null 2>&1; then \
       printf 'ci:x:1000:1000::/home/ci:/bin/sh\n' >> /etc/passwd; \

@@ -142,6 +142,12 @@ when a GitHub Release is published.
 | `publish` | `false` | `workflow_dispatch` only. Also pushes the image |
 
 The release event publishes without that input. Docker Hub is skipped.
-`containerdevops` is pinned at tag 6.8.0 (`ae9dbee`). The image is
-linux/amd64. The publish job signs it when this repository is public and
-sets `image_documentation` and `image_url`.
+`containerdevops` is pinned at tag 6.26.0 (`3c61eb4`) and the release digest
+job at commondevops v6.31.0 (`080d079`). The image is linux/amd64. The scan
+job is blocking and reads `docker/android-maestro/.trivyignore.yaml`.
+`publish` needs `build` and `scan`, so a failed lint or scan publishes
+nothing. The build, scan, and publish jobs skip a Dependabot or fork pull
+request, whose token cannot write packages. A pull request run cancels the
+previous one. A release or dispatch run never cancels. The publish job signs
+the image when this repository is public and sets `image_documentation` and
+`image_url`.
