@@ -1023,7 +1023,7 @@ milestones:
               - The code-scanning alert list has no open actions/untrusted-checkout or BinaryArtifacts alert without a cited deviation
 
       - id: AND-WRAPVAL-001
-        status: open
+        status: done
         title: Validate the caller's Gradle wrapper in android-apk-sbom and android-release-apk
         decision: >-
           In the context of the reusable workflows that run a caller's
@@ -1055,7 +1055,7 @@ milestones:
           - KT-BUILD-003
         tasks:
           - id: AND-WRAPVAL-001-T1
-            status: open
+            status: done
             title: Add wrapper validation to android-apk-sbom and android-release-apk
             instructions:
               files:
@@ -1127,3 +1127,91 @@ milestones:
               - scripts/run-fuzzers.sh passes locally, and the PR fuzz job passes
             guardrail_refs:
               - APP-PARSE-001
+      - id: AND-RELEASEAPK-001
+        status: done
+        title: Keep gradle.properties intact and check the signature in android-release-apk
+        decision: In the context of the reusable that builds and signs a release APK, facing signing
+          properties joined to the last line of the caller's gradle.properties, output paths fixed
+          to app/ and a signature check that read a file name only, we decided to move the signing
+          and the check into two tested scripts and to compare the certificate of each APK with the
+          release key, to achieve a build that fails instead of publishing an unsigned or debug-signed
+          APK, accepting that a caller whose APK is not signed with the given key now fails.
+        overview:
+          problem: android-release-apk appends the signing properties without a newline first, so
+            a gradle.properties without a final newline loses its last value and the keystore path.
+            gradle_task is an input, but the APK is read from app/ only. The signed check tests that
+            app-release.apk exists.
+          goal: The last property survives, a caller names the output folder, and apksigner proves
+            the signature.
+        acceptance_criteria:
+          - A gradle.properties without a final newline keeps its last value and is restored after
+            the build
+          - apk_dir and dependencies_task let a caller build a module other than app
+          - An unsigned APK, an APK signed with another key and a missing apksigner fail the job (CI-035)
+        guardrail_refs:
+          - CI-035
+          - KT-BUILD-003
+        tasks:
+          - id: AND-RELEASEAPK-001-T1
+            status: done
+            title: Move signing and verification into tested scripts
+            instructions:
+              files:
+                - .github/workflows/android-release-apk.yml
+                - scripts/assemble-release.sh
+                - scripts/verify-release-apk.sh
+                - scripts/tests/test_release_apk.py
+            verification:
+              - The tests fail on an append without a newline and pass with the script
+              - A local build of fixtures/android-app is signed, verified, and refused with another
+                certificate
+      - id: AND-RETAIN-001
+        status: done
+        title: Keep workflow artifacts for one day
+        decision: In the context of artifacts that hand reports to a later job, facing two uploads
+          kept for 7 days, we decided to keep them for 1 day as the organization rule says, to achieve
+          no artifact older than its use, accepting that a report is downloaded on the day of the
+          run.
+        overview:
+          problem: android-gradle-ci kept quality reports and the fuzz job kept crash inputs for 7
+            days (CI-041).
+          goal: Every upload sets retention-days 1.
+        acceptance_criteria:
+          - No workflow keeps an artifact for more than 1 day without a cited deviation
+        guardrail_refs:
+          - CI-041
+        tasks:
+          - id: AND-RETAIN-001-T1
+            status: done
+            title: Set retention-days to 1
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/devops-ci.yml
+            verification:
+              - The retention check of ops-repo-ci passes
+      - id: AND-EOLBASE-001
+        status: done
+        title: Watch the end of life of the image base
+        decision: In the context of the android-maestro image on an Ubuntu base, facing no warning
+          before the base stops getting fixes, we decided to call common-eol-watch each week, to achieve
+          an open issue 90 days before the end of life, accepting one network call per week.
+        overview:
+          problem: Nothing says that the Ubuntu release of the image base nears its end of life.
+          goal: The weekly security workflow opens one issue for a base that is within 90 days of
+            its end of life.
+        acceptance_criteria:
+          - The weekly workflow calls common-eol-watch for the base of docker/android-maestro
+          - A base that the watch does not recognize fails the job (CI-035)
+        guardrail_refs:
+          - CI-029
+          - CI-035
+        tasks:
+          - id: AND-EOLBASE-001-T1
+            status: done
+            title: Call common-eol-watch from security.yml
+            instructions:
+              files:
+                - .github/workflows/security.yml
+            verification:
+              - A local run of check_eol.py names the Ubuntu release of the base

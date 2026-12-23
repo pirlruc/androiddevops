@@ -10,7 +10,7 @@ set -euo pipefail
 
 # Keep in step with the commondevops pin in devops-ci.yml.
 CDO_REPO="https://github.com/pirlruc/commondevops.git"
-CDO_SHA="080d079a8e18be2ee4fb617e5204cc9a5368a6e1" # v6.31.0
+CDO_SHA="f7932e71ccde0323e83423dc58a2633d8d1a6341" # v6.33.0
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"

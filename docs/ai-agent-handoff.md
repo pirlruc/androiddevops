@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | **Remote** | <https://github.com/pirlruc/androiddevops> (public). The owner can set the repo private. Do not change visibility from an agent session. |
-| **Branch** | `main`. Published tip is **1.10.0** (`0e3d9e2c081a0d583b77b11e333f0fccb261e50c`). `android-maestro` publishes to GHCR. |
+| **Branch** | `main`. The newest release is **1.16.0**; read the commit with `git rev-list -n1 1.16.0`. `android-maestro` publishes to GHCR. |
 | **Role** | Reusable GitHub Actions for Android Gradle callers |
 
 ## Pins
@@ -15,8 +15,8 @@
 | guardrails | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | github-scaffold | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b`. `.github/scaffold-archetype` is `infra`. |
 | methodologies | citations and `scripts/lint-doc-links.py` at **1.19.0** |
-| commondevops | v6.31.0 `080d079a8e18be2ee4fb617e5204cc9a5368a6e1` |
-| containerdevops | tag **6.26.0** → `3c61eb4aecb95e65638d79f125a109e4bfba20b9` |
+| commondevops | v6.33.0 `f7932e71ccde0323e83423dc58a2633d8d1a6341`. The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
+| containerdevops | tag **6.27.0** → `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` |
 | ci-lint (local Docker fallback and ops-repo-ci default) | `6.22.0` `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
 
@@ -29,7 +29,8 @@
 | AND-003 fail closed and emulator boot | done on the 1.2.0 branch |
 | AND-004 runner SDK packages | done on the 1.3.0 branch. No Android SDK image. |
 | AND-005 Maestro image | done. 1.10.0 linux/amd64 `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0`. Doksi and Arbigent are not images here: Doksi is a paid cloud service, and Arbigent was skipped. |
-| AND-WRAPVAL-001 caller wrapper validation | open. `android-apk-sbom` and `android-release-apk` run the caller's `./gradlew` without wrapper validation. |
+| AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
+| AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
 
 ## Private later
@@ -75,7 +76,7 @@ separate containerdevops jobs, so it would compare nothing and fail (CI-035).
 `security.yml` (weekly) runs the commondevops orchestrator with a blocking
 Trivy rescan and an advisory posture rescan of the newest released
 `ghcr.io/pirlruc/android-maestro`, plus a list-only registry sweep
-(containerdevops 6.26.0, `delete` stays false). `artifact-sweep.yml` is the
+(containerdevops 6.27.0, `delete` stays false). `artifact-sweep.yml` is the
 nightly commondevops sweep. A red first rescan is expected until an image built
 from the 2.14.0 sources is released.
 
@@ -124,7 +125,7 @@ Binary-Artifacts reads only the first workflow file that uses
 `./` call (self-repository), and actionlint 1.7.12 rejects `$/`.
 
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
-v6.31.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
+v6.33.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
 shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
 --config auto`, the hash lock of that pin) the way the docs, infra-lint and
 secrets-sast jobs do. Keep its `CDO_SHA` equal to the pin in `devops-ci.yml`.
@@ -134,7 +135,7 @@ file in the tree that semgrep reports on purpose: write it from the harness
 
 Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app` and
 `fixtures/android-app`.
-Run `caller_harness.py push` from commondevops v6.31.0 with
+Run `caller_harness.py push` from commondevops v6.33.0 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
 The second repository needs read access to this one.
 
@@ -157,7 +158,7 @@ because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
 `.grype.yaml` are empty, the scan job is blocking, and a new ignore needs a
 deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
 `android-maestro:local`, then `scripts/check-image-gates.sh` runs the
-containerdevops 6.26.0 build gates (hadolint, base image age, structure test
+containerdevops 6.27.0 build gates (hadolint, base image age, structure test
 1.19.3, size, dive, dockle, Trivy, Grype). The newest published digests (every release
 lists its own in the release notes):
 
