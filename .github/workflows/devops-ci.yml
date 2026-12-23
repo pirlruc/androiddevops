@@ -151,7 +151,7 @@ jobs:
           .ci-venv/bin/python -m pytest scripts/tests -q
 
   # KT-BUILD-003 on a pull request. On a push to main
-  # android-fixture-wrappers.yml runs the same steps, which is the run Scorecard
+  # all-fixture-wrappers.yml runs the same steps, which is the run Scorecard
   # Binary-Artifacts reads.
   wrappers:
     if: github.event_name != 'push'
