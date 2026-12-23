@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - README pins the 1.14.0 `android-maestro` index digest.
 
+### Added
+
+- Self-CI validates the committed fixture Gradle wrappers with `gradle/actions/wrapper-validation` (`min-wrapper-count: 2`): the `wrappers` job of `devops-ci.yml` on a pull request, and `android-fixture-wrappers.yml` on every push to `main`, which gives Scorecard Binary-Artifacts the run it reads. `fixtures/gradle-app` commits `distributionSha256Sum` (KT-BUILD-003, AND-CQL-001).
+
 ### Security
 
 - Every reusable workflow that checks out the androiddevops scripts now fails unless `scripts_ref` is the `uses:` pin, read from `job.workflow_sha`, and checks out that commit. Before, any 40-character SHA was accepted, so the scripts could come from another revision, such as a commit reachable only from a fork pull request. A caller that follows CI-034 passes unchanged. This also closes the CodeQL `actions/untrusted-checkout/medium` alerts on those checkouts (AND-CQL-001).

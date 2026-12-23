@@ -148,6 +148,25 @@ jobs:
             --project scripts --python "$(command -v python3)"
           .ci-venv/bin/python -m pytest scripts/tests -q
 
+  # KT-BUILD-003 on a pull request. On a push to main
+  # android-fixture-wrappers.yml runs the same steps, which is the run Scorecard
+  # Binary-Artifacts reads.
+  wrappers:
+    if: github.event_name != 'push'
+    name: Gradle wrapper validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Two fixtures carry a wrapper. Fewer found fails closed (CI-035).
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          min-wrapper-count: 2
+
   # One required check for every other job (CI-032, CI-044). A skipped job
   # passes, so a Dependabot pull request can still merge.
   required:
@@ -161,6 +180,7 @@ jobs:
       - codeql
       - image-guard
       - tests
+      - wrappers
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:

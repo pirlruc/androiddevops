@@ -110,6 +110,14 @@ move any of them, and run `semgrep --version` from the installed lock.
 When you re-lock by hand, honour the 7-day Dependabot cooldown with
 `uv lock --upgrade --exclude-newer <date>`.
 
+Fixture wrappers (KT-BUILD-003): `devops-ci.yml` job `wrappers` validates them on
+a pull request, and `android-fixture-wrappers.yml` on every push to `main`. Keep
+that file's name sorting before `android-gradle-ci.yml`: Scorecard
+Binary-Artifacts reads only the first workflow file that uses
+`gradle/actions/wrapper-validation` and needs its successful run on the newest
+`main` commit. Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local
+`./` call (self-repository), and actionlint 1.7.12 rejects `$/`.
+
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
 v6.31.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
 shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
@@ -158,4 +166,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (deviation CI-067 for the CodeQL untrusted-checkout false positives, AND-CQL-001).*
+*Last updated: 2026-12-23 (fixture wrapper validation for KT-BUILD-003 and Scorecard Binary-Artifacts).*
