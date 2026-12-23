@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run CI steps missing on the host inside ci-lint.
-# POSIX sh. The image digest is ci-lint 6.8.0 Debian, which has bash.
+# POSIX sh. The image is ci-lint 6.22.0 Debian (the ops-repo-ci default), which has bash.
 #
 # Env:
 #   ADO_CI_IMAGE     — override the image (digest pin by default)
@@ -12,7 +12,7 @@ set -eu
 SCRIPT_DIR="$(dirname "$0")"
 SCRIPT_DIR="$(cd "${SCRIPT_DIR}" && pwd)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-IMAGE="${ADO_CI_IMAGE:-ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0}"
+IMAGE="${ADO_CI_IMAGE:-ghcr.io/pirlruc/ci-lint:6.22.0@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3}"
 
 if [ -z "${ADO_DOCKER_STEPS:-}" ]; then
 	echo "ADO_DOCKER_STEPS is required (e.g. shfmt ruff zizmor)" >&2
