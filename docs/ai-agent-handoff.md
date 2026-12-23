@@ -158,4 +158,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (1.14.0 image digests recorded).*
+*Last updated: 2026-12-23 (deviation CI-067 for the CodeQL untrusted-checkout false positives, AND-CQL-001).*

@@ -4,7 +4,8 @@
 # Approval flow: https://github.com/pirlruc/methodologies/blob/1.19.0/github-issue-adr/docs/process/guardrail-compliance.md
 #
 # None of these entries lower a numeric gate. key, org_default, and repo_value
-# are omitted. approved_by is omitted for the same reason.
+# are omitted. A suppression entry (CI-067) carries approved_by and a review
+# date at most lint_exception_max_days (14) away.
 
   # DOCKER-SEC-001 retired 2026-12-23. The image scans clean at HIGH and
   # CRITICAL and no scanner ignore remains.
@@ -15,4 +16,22 @@
   # carries a keyless .sig. A GitHub Release of this repo has no binary asset
   # (1.12.2 has none), and caller APKs are signed with the caller keystore.
 
-deviations: []
+deviations:
+  - id: CI-067
+    epic: AND-CQL-001
+    why: >-
+      Code-scanning alerts #41 to #46 (CodeQL actions/untrusted-checkout/medium)
+      on the scripts checkouts of android-apk-sbom, android-codeql,
+      android-emulator, android-gradle-ci, android-mobsf and android-release-apk
+      are dismissed as false positives. Those reusables have only workflow_call
+      and no caller in this repository, so CodeQL resolves no trigger event and
+      GitHubEventJsonSource treats every expression as untrusted. Any
+      expression in a checkout ref is flagged, including job.workflow_sha
+      (shown with CodeQL 2.27.7 against variants, issue #112). The checkout
+      takes the commit of the workflow file, which the job requires
+      scripts_ref to equal (CI-034, #118), so no caller value selects it.
+      Review: retire the entry if CodeQL resolves the trigger, or if an
+      in-repo caller is added.
+    owner: pirlruc
+    approved_by: pirlruc
+    review: 2027-01-06
