@@ -303,6 +303,7 @@ jobs:
         run: bash -c "${PRE_COMMAND}"
 
       - name: Fail closed on a missing quality task
+        id: quality
         if: inputs.quality_mode != ''
         env:
           QUALITY_MODE: ${{ inputs.quality_mode }}
@@ -333,7 +334,9 @@ jobs:
             echo "::error::CI-035: Gradle has no task '${task}', so the ${QUALITY_MODE} gate would run nothing"
             exit 1
           fi
-          echo "QUALITY_TASK=${task}" >> "${GITHUB_ENV}"
+          # A step output, not GITHUB_ENV: the value is validated above, and later
+          # steps read it through env (CI-037).
+          echo "task=${task}" >> "${GITHUB_OUTPUT}"
 
       - name: Gradle
         env:
@@ -345,6 +348,8 @@ jobs:
 
       - name: Quality gate
         if: inputs.quality_mode != ''
+        env:
+          QUALITY_TASK: ${{ steps.quality.outputs.task }}
         run: |
           set -euo pipefail
           ./gradlew --no-daemon "${QUALITY_TASK}"
