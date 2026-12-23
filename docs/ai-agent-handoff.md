@@ -44,13 +44,12 @@ today and has the same limit once it is private. Pass
 `COMMONDEVOPS_READ_TOKEN` when that happens. `github.token` is the fallback
 while commondevops is public.
 
-`docs/guardrail-deviations.yml` holds no active entry after this branch and the
-image branch: SC-SIGN-001 is retired (public repo, signed image) and
-DOCKER-SEC-001 is retired (Maestro 2.14.0 has no high or critical findings).
-CI-032 is retired. The repo is public. REL-PUB-004 is retired:
-callers pass `environment` and this repo has no publish token. None of the
-remaining entries lower a number. Dependabot
-`registries:` in `.github/dependabot.yml` is active.
+`docs/guardrail-deviations.yml` holds no active entry: SC-SIGN-001 is retired
+(public repo, signed image) and DOCKER-SEC-001 is retired (Maestro 2.14.0 has no
+high or critical findings, and the scanner ignore files are empty). CI-032 is
+retired. The repo is public. REL-PUB-004 is retired: callers pass `environment`
+and this repo has no publish token. Dependabot `registries:` in
+`.github/dependabot.yml` is active.
 
 Actions access on `ci-lint` and `ci-supply-chain` is granted for this repo.
 `scripts/check-ci-docker.sh` pulls `ci-lint`. The self-CI uses the ops-repo-ci
@@ -76,7 +75,7 @@ Trivy rescan and an advisory posture rescan of the newest released
 `ghcr.io/pirlruc/android-maestro`, plus a list-only registry sweep
 (containerdevops 6.26.0, `delete` stays false). `artifact-sweep.yml` is the
 nightly commondevops sweep. A red first rescan is expected until an image built
-with the empty ignore files is released.
+from the 2.14.0 sources is released.
 
 ## Commands
 
@@ -105,11 +104,16 @@ Run `caller_harness.py push` from commondevops v6.31.0 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
 The second repository needs read access to this one.
 
-The Maestro image is `docker/android-maestro`. Local CI builds
-`android-maestro:local` and runs container-structure-test 1.19.3. The scanner
-ignore files are empty. A new ignore needs a deviation and an expiry within
-`vuln_ignore_max_days` (30). The published digest from the 1.10.0 release
-(1.12.2 and later list theirs in the release notes):
+The Maestro image is `docker/android-maestro` (Maestro CLI 2.14.0, Temurin 25
+bases `eclipse-temurin` jdk `sha256:4b8048a4…` and jre `sha256:e1f57368…` from
+2026-12-16). `apt-upgrades.txt` holds only the `login` and `passwd` shadow pins,
+because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
+`.grype.yaml` are empty, the scan job is blocking, and a new ignore needs a
+deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
+`android-maestro:local`, then `scripts/check-image-gates.sh` runs the
+containerdevops 6.26.0 build gates (hadolint, base image age, structure test
+1.19.3, size, dive, dockle, Trivy, Grype). The published digest from the 1.10.0
+release (1.12.2 and later list theirs in the release notes):
 
 | Image | Digest |
 | --- | --- |
