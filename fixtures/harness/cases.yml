@@ -13,6 +13,7 @@
 #     --source pirlruc/androiddevops --root . --repository pirlruc/containerdevops
 copy:
   gradle-app: fixtures/gradle-app
+  android-app: fixtures/android-app
   mobsf: fixtures/mobsf
 files:
   # The weak cipher of the android-mobsf fail case. It is written into the
@@ -39,11 +40,70 @@ files:
     build/
     .gradle/
 cases:
-  # The fail case runs the one test that fails (-Pfailcase).
+  # "default" is the plain Gradle call: its fail case runs the one test that fails
+  # (-Pfailcase). The other modes are the quality gates of android-gradle-ci.yml
+  # on fixtures/android-app. Its fail variant is the line failcase=true that the
+  # pre_command appends to gradle.properties, because the quality step is a
+  # separate Gradle call that a -P on gradle_tasks would not reach. The failures:
+  #   roborazzi-verify  the golden colour differs
+  #   compose-lint      a composable has no modifier parameter
+  #   api-check         :sdk has a public function that api/sdk.api lacks
+  # A fail case must stop at the gate, so gradle_tasks only builds.
   android-gradle-ci:
+    modes:
+      default:
+        github_only: [pass, fail]
+        pass: {gradle_tasks: test, pre_command: cp -R gradle-app/. ., concurrency_suffix: default-pass}
+        fail: {gradle_tasks: test -Pfailcase, pre_command: cp -R gradle-app/. ., concurrency_suffix: default-fail}
+      roborazzi-verify:
+        github_only: [pass, fail]
+        pass:
+          gradle_tasks: :app:assembleDebug
+          pre_command: cp -R android-app/. .
+          quality_mode: roborazzi-verify
+          upload_reports: true
+          sdk_packages: platforms;android-36 build-tools;36.0.0
+          concurrency_suffix: roborazzi-pass
+        fail:
+          gradle_tasks: :app:assembleDebug
+          pre_command: cp -R android-app/. . && echo failcase=true >> gradle.properties
+          quality_mode: roborazzi-verify
+          upload_reports: true
+          sdk_packages: platforms;android-36 build-tools;36.0.0
+          concurrency_suffix: roborazzi-fail
+      compose-lint:
+        github_only: [pass, fail]
+        pass:
+          gradle_tasks: :app:assembleDebug
+          pre_command: cp -R android-app/. .
+          quality_mode: compose-lint
+          sdk_packages: platforms;android-36 build-tools;36.0.0
+          concurrency_suffix: lint-pass
+        fail:
+          gradle_tasks: :app:assembleDebug
+          pre_command: cp -R android-app/. . && echo failcase=true >> gradle.properties
+          quality_mode: compose-lint
+          sdk_packages: platforms;android-36 build-tools;36.0.0
+          concurrency_suffix: lint-fail
+      api-check:
+        github_only: [pass, fail]
+        pass:
+          gradle_tasks: :sdk:assemble
+          pre_command: cp -R android-app/. .
+          quality_mode: api-check
+          concurrency_suffix: api-pass
+        fail:
+          gradle_tasks: :sdk:assemble
+          pre_command: cp -R android-app/. . && echo failcase=true >> gradle.properties
+          quality_mode: api-check
+          concurrency_suffix: api-fail
+  # host-sanitizers: ctest -LE failcase runs the clean case, ctest -L failcase runs
+  # the heap overflow and the shift. jvm-checkjni: the fail call skips an exception
+  # check in the native code, so -Xcheck:jni prints "WARNING in native method".
+  android-jni-checks:
     github_only: [pass, fail]
-    pass: {gradle_tasks: test, pre_command: cp -R gradle-app/. ., concurrency_suffix: pass}
-    fail: {gradle_tasks: test -Pfailcase, pre_command: cp -R gradle-app/. ., concurrency_suffix: fail}
+    pass: {native_dir: android-app/native, ctest_args: -LE failcase, jvm_check_task: :jni:test, gradle_dir: android-app, concurrency_suffix: pass}
+    fail: {native_dir: android-app/native, ctest_args: -L failcase, jvm_check_task: :jni:test -Pfailcase, gradle_dir: android-app, concurrency_suffix: fail}
   android-jvm-fuzz:
     why: The call runs ./gradlew at the repository root and has no pre_command to move the fixture there. A pair needs a root-level fixture copy.
   android-emulator:
