@@ -1,0 +1,20 @@
+name: Artifact sweep (container-image*, build records, stale caches)
+
+# Caller for the commondevops sweep. The job runs in this repository.
+
+on:
+  schedule:
+    - cron: "12 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: artifact-sweep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    permissions:
+      actions: write
+    uses: pirlruc/commondevops/.github/workflows/artifact-sweep.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0

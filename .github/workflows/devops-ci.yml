@@ -1,4 +1,10 @@
 # This repo's CI. Android jobs live in the reusable workflows and run in callers.
+#
+# The shared ops checks come from commondevops ops-repo-ci (workflow and shell
+# lint, docs, secrets, Scorecard, policy). This file adds the suppression diff,
+# scaffold verify, CodeQL, threshold drift, the image guard and the script
+# tests. One required job needs every other job (CI-032). Jobs that need
+# GUARDRAILS_READ_TOKEN skip Dependabot (CI-024); pins stays token-free.
 name: DevOps CI
 
 on:
@@ -9,104 +15,109 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: devops-ci-${{ github.ref }}
+  group: devops-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
 
 jobs:
-  ops-ci:
+  # Token-free, so a Dependabot pull request gets this required check (CI-024).
+  # The ruleset requires the check name `pins`, which a reusable call would
+  # report as `pins / pins`. ops-repo-ci runs the same script for other authors.
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SC-DEP-004 submodule pin assert
+        run: sh scripts/check-submodule-pins.sh
+
+  ops:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
-      scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
-      shell_scripts: scripts/*.sh
-      # ci-lint 6.8.0 and the previous digest have no gzip, so checkout cannot unpack.
-      container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
-      mount_runner_git: false
-      install_runner_packages: true
-    secrets:
-      repo_token: ${{ secrets.SCORECARD_TOKEN }}
-
-  # The default-branch ruleset requires a check named pins. The reusable
-  # reports that job as ops-ci / pins / pins, which does not satisfy it.
-  pins:
-    needs: ops-ci
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Record the reusable pins result
-        run: echo "ops-repo-ci pins passed"
-
-  docs:
-    permissions:
-      contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
-    with:
-      blocking: true
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
       shell_scripts: scripts/*.sh
       ruff_paths: >-
         scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
         scripts/validate-yaml.py scripts/lint-doc-links.py scripts/tests
-      yaml_files: docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
+      yaml_files: >-
+        docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
+        .github/dependabot.yml
       yaml_globs: .github/workflows/*.yml
-      run_link_lint: true
-      scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+      hash_locked_files: scripts/requirements-test.txt
+      check_ignore_horizon: true
+      check_schedule_liveness: true
+      check_workflow_policy: true
+      check_workflow_jobs: true
+      pinned_link_lint: true
+    secrets:
+      repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    with:
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      # The checker of the pin judges the pull request, not the copy in it (CI-034).
+      pinned_script: true
 
   scaffold:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       blocking: true
-      scripts_ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
-  actionlint:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  # scripts/android.profile.thresholds.yml and kotlin.profile.thresholds.yml
+  # must equal the pinned guardrails packs (ANDROID-*, KT-*).
+  threshold-drift:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: pirlruc/commondevops
-          ref: ff65e7efbb7eea67bd659f886db0adb399f3a3f5 # v6.12.0
-          persist-credentials: false
-          path: .commondevops
-          sparse-checkout: |
-            scripts/fetch-verified.sh
-          sparse-checkout-cone-mode: false
-      - name: Token-free actionlint and zizmor
-        env:
-          COMMONDEVOPS_SCRIPTS: ${{ github.workspace }}/.commondevops/scripts
-        run: |
-          set -euo pipefail
-          # shellcheck disable=SC1090,SC1091
-          source "${COMMONDEVOPS_SCRIPTS}/fetch-verified.sh"
-          fetch_verified \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            /tmp/actionlint.tgz \
-            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-          tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
-          /tmp/actionlint .github/workflows/*.yml
-          python3 -m venv /tmp/zizmor-venv
-          /tmp/zizmor-venv/bin/pip install zizmor==1.31.1
-          /tmp/zizmor-venv/bin/zizmor --min-severity=low .github/workflows
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    with:
+      vendored_dir: scripts
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  codeql:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    with:
+      languages: python,actions
+
+  # Dependabot gets no secrets, so android-maestro-image.yml skips its pull
+  # requests. A Dependabot change to docker/ fails here until a maintainer takes
+  # it into a feature-* branch, where the image builds and is scanned
+  # (AND-IMGGUARD-001).
+  image-guard:
+    permissions:
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    with:
+      image_paths: docker/
 
   tests:
     runs-on: ubuntu-24.04
@@ -123,5 +134,24 @@ jobs:
       - name: Script unit tests
         run: |
           set -euo pipefail
-          python3 -m pip install pytest==9.2.0
-          python3 -m pytest scripts/tests -q
+          python3 -m venv .ci-venv
+          .ci-venv/bin/pip install -q --require-hashes -r scripts/requirements-test.txt
+          .ci-venv/bin/python -m pytest scripts/tests -q
+
+  # One required check for every other job (CI-032, CI-044). A skipped job
+  # passes, so a Dependabot pull request can still merge.
+  required:
+    if: always()
+    needs:
+      - pins
+      - ops
+      - suppressions
+      - scaffold
+      - threshold-drift
+      - codeql
+      - image-guard
+      - tests
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    with:
+      results: ${{ toJSON(needs) }}
