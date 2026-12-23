@@ -1,0 +1,1 @@
+{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library","name":"core","licenses":[{"license":{"id":"Apache-2.0"}}],"components":[{"name":"inner","licenses":[{"expression":"MIT OR AGPL-3.0"}]}]},{"name":"named","licenses":[{"license":{"name":"SSPL-1.0"}}]},{"bom-ref":"pkg:maven/a/b@1"}]}

@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Self-CI validates the committed fixture Gradle wrappers with `gradle/actions/wrapper-validation` (`min-wrapper-count: 2`): the `wrappers` job of `devops-ci.yml` on a pull request, and `android-fixture-wrappers.yml` on every push to `main`, which gives Scorecard Binary-Artifacts the run it reads. `fixtures/gradle-app` commits `distributionSha256Sum` (KT-BUILD-003, AND-CQL-001).
 
+- Self-CI fuzzes the parsers that read scanner and build output: the SARIF severity gate, the Gradle dependency report parser and the CycloneDX license gate. The Atheris targets live in `scripts/fuzz`, and `.clusterfuzzlite/` builds them with the OSS-Fuzz Python builder pinned by digest. The `fuzz` job of `devops-ci.yml` runs `scripts/run-fuzzers.sh` on a pull request that changes `scripts/` or `.clusterfuzzlite/`. Dependabot refreshes the builder digest (APP-PARSE-001, CI-064).
+
+### Fixed
+
+- `fail-on-sarif-severity.py` no longer reads a `NaN` security-severity as low, which let an `error` result pass the gate. Infinite and boolean scores are ignored the same way, and the next severity source decides.
+- `fail-on-sarif-severity.py` counts each result in the bucket that matches whether it blocks: a rule or result severity of `error` is counted as high (it was counted as medium while it blocked), and `note` and `info` count as low.
+- `check-cyclonedx-licenses.py` checks nested components. Before, a denied license on a component inside another component passed the gate.
+- Both gates exit 2 with an `invalid SARIF` or `invalid CycloneDX` message on input that is not UTF-8 JSON in the expected shape, instead of a Python traceback with exit 1.
+
 ### Security
 
 - Every reusable workflow that checks out the androiddevops scripts now fails unless `scripts_ref` is the `uses:` pin, read from `job.workflow_sha`, and checks out that commit. Before, any 40-character SHA was accepted, so the scripts could come from another revision, such as a commit reachable only from a fork pull request. A caller that follows CI-034 passes unchanged. This also closes the CodeQL `actions/untrusted-checkout/medium` alerts on those checkouts (AND-CQL-001).

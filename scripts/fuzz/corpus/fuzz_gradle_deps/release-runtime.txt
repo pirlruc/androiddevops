@@ -1,0 +1,8 @@
+releaseRuntimeClasspath - Resolved configuration for runtime for variant: release
++--- androidx.core:core-ktx:1.15.0
+|    +--- androidx.annotation:annotation:1.8.1 -> 1.9.1
+|    \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 (*)
++--- com.example:two:{strictly 4.5.6}
++--- project :data
++--- com.example:pending:1.+ -> 1.4.0
+\--- com.example:rejected:{require 2.0; reject 1.9} (c)

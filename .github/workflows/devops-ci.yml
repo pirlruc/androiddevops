@@ -2,8 +2,8 @@
 #
 # The shared ops checks come from commondevops ops-repo-ci (workflow and shell
 # lint, docs, secrets, Scorecard, policy). This file adds the suppression diff,
-# scaffold verify, CodeQL, threshold drift, the image guard and the script
-# tests. One required job needs every other job (CI-032). Jobs that need
+# scaffold verify, CodeQL, threshold drift, the image guard, the script
+# tests and the parser fuzzing. One required job needs every other job (CI-032). Jobs that need
 # GUARDRAILS_READ_TOKEN skip Dependabot (CI-024); pins stays token-free.
 name: DevOps CI
 
@@ -50,6 +50,7 @@ jobs:
       shell_scripts: scripts/*.sh
       ruff_paths: >-
         scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
+        scripts/check-cyclonedx-licenses.py scripts/fuzz
         scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
       yaml_files: >-
         docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
@@ -167,6 +168,54 @@ jobs:
         with:
           min-wrapper-count: 2
 
+  # APP-PARSE-001: fuzz the SARIF, Gradle report and CycloneDX parsers with
+  # the ClusterFuzzLite build in .clusterfuzzlite/. scripts/run-fuzzers.sh uses
+  # the digest-pinned builder, not the clusterfuzzlite actions, whose images
+  # are pulled by a moving :v1 tag. A pull request that changes neither
+  # scripts/ nor .clusterfuzzlite/ skips the build; a manual run always fuzzes.
+  fuzz:
+    if: github.event_name != 'push'
+    name: Fuzz the script parsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find parser changes
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          run=true
+          if [[ "${EVENT}" == "pull_request" ]]; then
+            changed="$(git diff --name-only "${BASE}...HEAD")"
+          fi
+          if [[ "${EVENT}" == "pull_request" ]] &&
+            ! grep -qE '^(scripts/|\.clusterfuzzlite/)' <<< "${changed}"; then
+            run=false
+            echo "No change under scripts/ or .clusterfuzzlite/: fuzzing skipped"
+          fi
+          echo "run=${run}" >> "${GITHUB_OUTPUT}"
+      - name: Build and fuzz each target for 120 seconds
+        if: steps.changed.outputs.run == 'true'
+        env:
+          ARTIFACTS: ${{ runner.temp }}/fuzz-artifacts
+        run: bash scripts/run-fuzzers.sh 120
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts
+          path: ${{ runner.temp }}/fuzz-artifacts
+          if-no-files-found: ignore
+          retention-days: 7
+
   # One required check for every other job (CI-032, CI-044). A skipped job
   # passes, so a Dependabot pull request can still merge.
   required:
@@ -181,6 +230,7 @@ jobs:
       - image-guard
       - tests
       - wrappers
+      - fuzz
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:

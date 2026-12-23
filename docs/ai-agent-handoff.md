@@ -30,6 +30,7 @@
 | AND-004 runner SDK packages | done on the 1.3.0 branch. No Android SDK image. |
 | AND-005 Maestro image | done. 1.10.0 linux/amd64 `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0`. Doksi and Arbigent are not images here: Doksi is a paid cloud service, and Arbigent was skipped. |
 | AND-WRAPVAL-001 caller wrapper validation | open. `android-apk-sbom` and `android-release-apk` run the caller's `./gradlew` without wrapper validation. |
+| AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
 
 ## Private later
 
@@ -81,6 +82,7 @@ from the 2.14.0 sources is released.
 ## Known pitfalls
 
 - Dependabot clones submodules for every ecosystem, so each entry needs `registries: [github-private]`. A registry turns off external code, and the pip updater then rejects any requirements file (`unexpected_external_code`). That is why `scripts/` is a uv project with `override-dependencies` (AND-DEPPIP-001, done).
+- Parser fuzzing does not use the `google/clusterfuzzlite` actions: they pull `clusterfuzzlite-*:v1` by a moving tag. `scripts/run-fuzzers.sh` builds `.clusterfuzzlite/Dockerfile` (digest-pinned builder, about 3 GB) and runs `compile` and the targets in one container. Scorecard Fuzzing only needs `.clusterfuzzlite/Dockerfile`; it does not detect Atheris or Hypothesis by themselves. A new target needs an entry in `scripts/cflite-build.sh`, seeds in `scripts/fuzz/corpus/<target>/`, a `.dict`, and the target name in `scripts/tests/test_parser_fuzz_targets.py`. The script a target loads is PyInstaller data, so its imports are listed as `--hidden-import` there.
 - Do not add a CODEOWNERS file while ruleset `default-branch` requires code owner review with no bypass actor: every pull request the sole maintainer opens would then wait for an approval nobody else can give.
 - A Roborazzi, lint or `apiCheck` fail case must come from `-Pfailcase` in the same Gradle call, or from `failcase=true` in `gradle.properties` when the quality step is a separate call. A `-P` on `gradle_tasks` does not reach it.
 - `-Xcheck:jni` on HotSpot does not warn about 100 unreleased local references. It does warn about a JNI call made with an exception pending, which the `:jni` fail variant uses.
@@ -168,4 +170,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (AND-WRAPVAL-001 filed; CODEOWNERS pitfall; Dependabot pitfall refreshed).*
+*Last updated: 2026-12-23 (AND-PARSEFUZZ-001: parser fuzzing and the gate fixes it found).*

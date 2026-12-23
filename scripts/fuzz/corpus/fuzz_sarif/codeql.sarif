@@ -1,0 +1,1 @@
+{"runs":[{"tool":{"driver":{"rules":[{"id":"py/sql","properties":{"security-severity":"8.8","problem.severity":"error"}}]}},"results":[{"ruleId":"py/sql","message":{"text":"query"},"properties":{"priority":"medium"}},{"ruleId":"unknown","level":"warning"},{"level":"bogus","locations":[]}]}]}
