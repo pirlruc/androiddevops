@@ -83,6 +83,7 @@ from the 2.14.0 sources is released.
 
 - Dependabot clones submodules for every ecosystem, so each entry needs `registries: [github-private]`. A registry turns off external code, and the pip updater then rejects any requirements file (`unexpected_external_code`). That is why `scripts/` is a uv project with `override-dependencies` (AND-DEPPIP-001, done).
 - Parser fuzzing does not use the `google/clusterfuzzlite` actions: they pull `clusterfuzzlite-*:v1` by a moving tag. `scripts/run-fuzzers.sh` builds `.clusterfuzzlite/Dockerfile` (digest-pinned builder, about 3 GB) and runs `compile` and the targets in one container. Scorecard Fuzzing only needs `.clusterfuzzlite/Dockerfile`; it does not detect Atheris or Hypothesis by themselves. A new target needs an entry in `scripts/cflite-build.sh`, seeds in `scripts/fuzz/corpus/<target>/`, a `.dict`, and the target name in `scripts/tests/test_parser_fuzz_targets.py`. The script a target loads is PyInstaller data, so its imports are listed as `--hidden-import` there.
+- After each release, the post-release PR moves the README image pin and the `maestro_image` default of `android-emulator.yml` to the new index digest together (CI-062). `scripts/tests/test_maestro_pins.py` fails when they differ. The default can only name an image that is already published, so a release ships the previous release's image as its default.
 - Do not add a CODEOWNERS file while ruleset `default-branch` requires code owner review with no bypass actor: every pull request the sole maintainer opens would then wait for an approval nobody else can give.
 - A Roborazzi, lint or `apiCheck` fail case must come from `-Pfailcase` in the same Gradle call, or from `failcase=true` in `gradle.properties` when the quality step is a separate call. A `-P` on `gradle_tasks` does not reach it.
 - `-Xcheck:jni` on HotSpot does not warn about 100 unreleased local references. It does warn about a JNI call made with an exception pending, which the `:jni` fail variant uses.
@@ -162,12 +163,12 @@ lists its own in the release notes):
 
 | Image | Index | linux/amd64 |
 | --- | --- | --- |
-| android-maestro 1.14.0 | `sha256:f7d846c1c91d6f8f903dd1512e1039fb33529ee9ad4aaadc17f3b0e53bbd3fcc` | `sha256:767e3a4eadd3de8157c08392ce736f679b8ea71b32bd29b354682cfb702ecd53` |
+| android-maestro 1.15.0 | `sha256:9ca6c2d7ae0274416c192aed808a046c4d261b8ade38da3b7ae1c1914bdd70ac` | `sha256:1159237af69058b7fa167cf0550064faac4576310415435ceb5df7a03c5b711b` |
 
-The 1.14.0 index carries a keyless signature and an SLSA provenance
-attestation from containerdevops `container-publish.yml` for `refs/tags/1.14.0`
-(`4fcd6dd`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
+The 1.15.0 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/1.15.0`
+(`ed9b221`). `scripts/verify-image-signature.sh` of containerdevops 6.26.0
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (AND-PARSEFUZZ-001: parser fuzzing and the gate fixes it found).*
+*Last updated: 2026-12-23 (release 1.15.0; README and the android-emulator maestro_image default pin the 1.15.0 image).*

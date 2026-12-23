@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README pins the 1.15.0 `android-maestro` index digest.
+
+### Fixed
+
+- The `maestro_image` default of `android-emulator.yml` is the 1.15.0 image. It pointed at a CI build from 2026-11-03 that was never released. A test keeps the default equal to the README pin (CI-062).
+
 ## [1.15.0] - 2026-12-23
 
 ### Changed
