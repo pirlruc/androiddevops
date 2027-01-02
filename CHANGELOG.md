@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README, `scripts/run-maestro.sh` and the `maestro_image` default of `android-emulator.yml` pin the 2.0.0 `android-maestro` index digest (CI-062).
+
 ## [2.0.0] - 2027-01-02
 
 ### Breaking changes for callers

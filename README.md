@@ -34,12 +34,12 @@ Maestro dials `127.0.0.1:5037`. On a Linux Docker engine, `--network host`
 reaches the host adb server:
 
 ```bash
-docker pull ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8
+docker pull ghcr.io/pirlruc/android-maestro@sha256:f9069b6d89d9562337bb3b214905eb24f1e4782dab61e0a3db7854b6b0553dc6
 docker run --rm --network host \
   -v "$ANDROID_HOME/platform-tools:/opt/platform-tools:ro" \
   -e PATH="/opt/platform-tools:/opt/maestro/bin:/opt/java/openjdk/bin:/usr/bin" \
   -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8 \
+  ghcr.io/pirlruc/android-maestro@sha256:f9069b6d89d9562337bb3b214905eb24f1e4782dab61e0a3db7854b6b0553dc6 \
   maestro test .maestro/
 ```
 
@@ -53,11 +53,11 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
   -e PATH="/opt/platform-tools:/opt/maestro/bin:/opt/java/openjdk/bin:/usr/bin" \
   -e ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 \
   -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8 \
+  ghcr.io/pirlruc/android-maestro@sha256:f9069b6d89d9562337bb3b214905eb24f1e4782dab61e0a3db7854b6b0553dc6 \
   maestro test .maestro/
 ```
 
-Pin `ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8`.
+Pin `ghcr.io/pirlruc/android-maestro@sha256:f9069b6d89d9562337bb3b214905eb24f1e4782dab61e0a3db7854b6b0553dc6`.
 Tag `1.16.0` points at that digest. Each release lists its image digests in
 its [release notes](https://github.com/pirlruc/androiddevops/releases). Do not
 install Maestro on the host.

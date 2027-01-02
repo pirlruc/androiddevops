@@ -189,12 +189,13 @@ lists its own in the release notes):
 
 | Image | Index | linux/amd64 |
 | --- | --- | --- |
-| android-maestro 1.16.0 | `sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8` | `sha256:1d23dade9d94423605ed30e8af1543c74ed86b154129144d5fef9363fb432140` |
+| android-maestro 2.0.0 | `sha256:f9069b6d89d9562337bb3b214905eb24f1e4782dab61e0a3db7854b6b0553dc6` | `sha256:dc5e063a9d99cfb5c5f4215c5b994e136e5d6b55ff5f03ccdd8fbde24e0ac568` |
 
-The 1.16.0 index carries a keyless signature and an SLSA provenance
-attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
-(`e0ef65f`). `scripts/verify-image-signature.sh` of containerdevops 6.27.0
-verifies both. The package is private, so pass `REGISTRY_TOKEN` with
+The 2.0.0 index carries a keyless signature and an SLSA provenance
+attestation from containerdevops `container-publish.yml` for `refs/tags/2.0.0`
+(`045b934`). `scripts/verify-image-signature.sh` of containerdevops 6.28.0
+verifies both; `cosign verify` with `--certificate-github-workflow-repository
+pirlruc/androiddevops` passed for the index and the amd64 manifest on 2027-01-02. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
 ## Next work
@@ -203,4 +204,4 @@ verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 - Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
 - From 2027-01-08: take Dependabot #152 (SC-DEP-006).
 
-*Last updated: 2027-01-02 (release 2.0.0: audit wave 22, the v6.36.1 pins, the Apache-2.0 licence; the owner rewrite waits on the local branch feature-njordlabs-move, AND-NJORD-001-T4).*
+*Last updated: 2027-01-02 (release 2.0.0: audit wave 22, the v6.36.1 pins, the Apache-2.0 licence; README and the android-emulator maestro_image default pin the 2.0.0 image; the owner rewrite waits on the local branch feature-njordlabs-move, AND-NJORD-001-T4).*
