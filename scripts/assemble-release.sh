@@ -10,6 +10,7 @@ work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/release-signing.XXXXXX")"
 keystore="${work}/release.jks"
 backup="${work}/gradle.properties"
 appended=false
+mode=""
 umask 077
 
 restore() {
@@ -17,6 +18,7 @@ restore() {
 		if [[ -f ${backup} ]]; then
 			# Written in place, so the file keeps its mode.
 			cat "${backup}" >"${props}"
+			chmod "${mode}" "${props}"
 		else
 			rm -f "${props}"
 		fi
@@ -45,6 +47,10 @@ else
 		if [[ ${value} == *$'\n'* || ${value} == *'#'* || ${value} == *\\* ]]; then
 			fail "a signing secret contains a newline, hash, or backslash"
 		fi
+		# Java properties drop the leading space of a value, which changes it.
+		if [[ ${value} == [[:space:]]* ]]; then
+			fail "a signing secret starts with a space or a tab"
+		fi
 	done
 	base64 -d <<<"${KEYSTORE_BASE64}" >"${keystore}" || fail "keystore_base64 is not base64"
 	export KEYSTORE_PASSWORD
@@ -54,9 +60,15 @@ else
 	certificate="$(sha256sum "${work}/certificate.der" | cut -d' ' -f1)"
 
 	if [[ -f ${props} ]]; then
+		mode="$(stat -c %a "${props}")"
 		cp "${props}" "${backup}"
 	fi
 	appended=true
+	# Only this user reads the file while it holds the passwords. A new file is
+	# 0600 through the umask.
+	if [[ -n ${mode} ]]; then
+		chmod 600 "${props}"
+	fi
 	# Without a final newline the first property would join the last line of the
 	# caller's file and corrupt both.
 	if [[ -s ${props} && -n "$(tail -c 1 "${props}")" ]]; then

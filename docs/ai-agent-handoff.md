@@ -12,12 +12,13 @@
 
 | Component | Ref |
 | --- | --- |
-| guardrails | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
-| github-scaffold | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b`. `.github/scaffold-archetype` is `infra`. |
-| methodologies | citations and `scripts/lint-doc-links.py` at **1.19.0** |
-| commondevops | v6.33.0 `f7932e71ccde0323e83423dc58a2633d8d1a6341`. The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
-| containerdevops | tag **6.27.0** → `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` |
-| ci-lint (local Docker fallback and ops-repo-ci default) | `6.22.0` `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` |
+| guardrails | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` |
+| github-scaffold | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408`. `.github/scaffold-archetype` is `infra`. |
+| methodologies | citations at **1.19.0**; `scripts/lint-doc-links.py` is the copy github-scaffold builds |
+| commondevops | v6.36.1 `2773fc57e3d6676584008f00a633f1a1950cedda`. No copy of it is vendored: `pinned_script` runs its suppression checker |
+| containerdevops | tag **6.28.0** → `46242787982d0d0ada255945672c7884c1480dfc` |
+| ci-lint (local Docker fallback and ops-repo-ci default) | `6.36.0` `sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4` |
+| ruff (local CI; CI takes it from ci-lint) | `0.17.8` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
 
 ## Delivery status
@@ -31,6 +32,10 @@
 | AND-005 Maestro image | done. 1.10.0 linux/amd64 `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0`. Doksi and Arbigent are not images here: Doksi is a paid cloud service, and Arbigent was skipped. |
 | AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
+| AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
+| AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets. T4 done: containerdevops 6.28.0 |
+| AND-NJORD-001 other owner | done on the branch: Apache-2.0 with `NOTICE` (T1), `runs_on` (T2); T3 rejected |
+| AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
 
 ## Private later
@@ -47,11 +52,10 @@ today and has the same limit once it is private. Pass
 `COMMONDEVOPS_READ_TOKEN` when that happens. `github.token` is the fallback
 while commondevops is public.
 
-`docs/guardrail-deviations.yml` holds one entry, CI-067 (review 2027-01-06): the
-CodeQL `actions/untrusted-checkout/medium` alerts on the scripts checkout of the
-reusable workflows are false positives. Moving that checkout in a file gives its
-alert a new number, as #46 became #49 in 1.16.0. An in-repo caller of a workflow
-clears its alert, but zizmor flags the local `./` call (AND-SELFCALL-001).
+`docs/guardrail-deviations.yml` holds no entry. CI-067 is retired: each
+reusable workflow declares `workflow_dispatch` (CI-034), so CodeQL 2.27.7 reports
+no untrusted checkout (AND-SELFCALL-001). Keep the declaration in a new reusable
+workflow; `scripts/tests/test_workflows.py` checks it.
 SC-SIGN-001 is retired (public repo, signed image) and DOCKER-SEC-001 is retired
 (Maestro 2.14.0 has no high or critical findings, and the scanner ignore files
 are empty). CI-032 is
@@ -71,22 +75,36 @@ ignore-horizon, schedule-liveness, workflow-policy, workflow-jobs, nested-pin
 and link checks, skipped for Dependabot), `suppressions`, `scaffold`,
 `threshold-drift` (scripts/android and kotlin thresholds against the pinned
 guardrails), `codeql` (python, actions), `image-guard` (`docker/`), `tests`
-(`uv lock --check`, then pytest from the `test` group of `scripts/uv.lock`) and `required`
-(`common-required-jobs`, needs every other job). The default-branch ruleset
+(`uv lock --check`, then pytest from the `test` group of `scripts/uv.lock`),
+`upload-scans` (not on a pull request) and `required`
+(`common-required-jobs`, needs every other job). `ops` also runs the Dependabot
+policy check and takes `scaffold_token` (the `GUARDRAILS_READ_TOKEN` secret). The default-branch ruleset
 still requires `pins` and `scaffold / verify`. Switching it to `required` is a
 maintainer action. `check_rescan_parity` stays off: the checker only reads
 builds that call `container-image-pipeline.yml`, and this repo builds with the
 separate containerdevops jobs, so it would compare nothing and fail (CI-035).
 
+`upload-scans` (CI-071) is in `devops-ci.yml` (default pattern
+`common-*-results*`) and in `security.yml` (also the two `published-*`
+rescans). `scripts/tests/test_scan_upload.py` fails when a pattern takes an
+artifact of a caller build, which in the harness is a fixture app with planted
+faults. Name a new rescan in the pattern of `security.yml`.
+
 `security.yml` (weekly) runs the commondevops orchestrator with a blocking
 Trivy rescan and an advisory posture rescan of the newest released
 `ghcr.io/pirlruc/android-maestro`, plus a list-only registry sweep
-(containerdevops 6.27.0, `delete` stays false). `artifact-sweep.yml` is the
+(containerdevops 6.28.0, `delete` stays false). `artifact-sweep.yml` is the
 nightly commondevops sweep. A red first rescan is expected until an image built
 from the 2.14.0 sources is released.
 
 ## Known pitfalls
 
+- dive and the scanners read `DOCKER_HOST`, not the docker context. `check-image-gates.sh` sets it from the current context, so `DOCKER_CONTEXT=default` builds and scans on one daemon.
+- apksigner 37 prints `V2 Signer: certificate SHA-256 digest:`, and 36 prints `Signer #1 certificate ...`. `verify-release-apk.sh` reads both.
+- `check-dependabot-from.py` of scaffold 1.25.4 rejects the bare `gcr.io` host, which the update service allows. `.clusterfuzzlite/Dockerfile` names the same image by `us-docker.pkg.dev/oss-fuzz-base/gcr.io/` until the scaffold is fixed.
+- `scripts/lint-doc-links.py` is built by github-scaffold 1.25.4 and the repository does not edit it. ruff 0.17 reports PIE810 in it. `ruff.toml` ignores that rule on that file only, under the CI-067 deviation (review 2027-01-16, AND-SCAFFOLDLINT-001). Remove both with the scaffold bump that carries GS-MANAGED-001-T1 (AND-SCAFFOLDLINT-001-T2); if it has not landed by the review date, renew or drop the entry.
+- The image digest of Dependabot pull request #152 was one day old on 2027-01-02. Take it from 2027-01-08 (SC-DEP-006).
+- A POM with no licence, also through its parents, fails the licence gate. Gradle downloads parent POMs during `dependencies`, checked on 144 components of the fixture plus common libraries.
 - Dependabot clones submodules for every ecosystem, so each entry needs `registries: [github-private]`. A registry turns off external code, and the pip updater then rejects any requirements file (`unexpected_external_code`). That is why `scripts/` is a uv project with `override-dependencies` (AND-DEPPIP-001, done).
 - Parser fuzzing does not use the `google/clusterfuzzlite` actions: they pull `clusterfuzzlite-*:v1` by a moving tag. `scripts/run-fuzzers.sh` builds `.clusterfuzzlite/Dockerfile` (digest-pinned builder, about 3 GB) and runs `compile` and the targets in one container. Scorecard Fuzzing only needs `.clusterfuzzlite/Dockerfile`; it does not detect Atheris or Hypothesis by themselves. A new target needs an entry in `scripts/cflite-build.sh`, seeds in `scripts/fuzz/corpus/<target>/`, a `.dict`, and the target name in `scripts/tests/test_parser_fuzz_targets.py`. The script a target loads is PyInstaller data, so its imports are listed as `--hidden-import` there.
 - After each release, the post-release PR moves the README image pin and the `maestro_image` default of `android-emulator.yml` to the new index digest together (CI-062). `scripts/tests/test_maestro_pins.py` fails when they differ. The default can only name an image that is already published, so a release ships the previous release's image as its default.
@@ -132,7 +150,7 @@ Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local
 `./` call (self-repository), and actionlint 1.7.12 rejects `$/`.
 
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
-v6.33.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
+v6.36.1 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
 shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
 --config auto`, the hash lock of that pin) the way the docs, infra-lint and
 secrets-sast jobs do. Keep its `CDO_SHA` equal to the pin in `devops-ci.yml`.
@@ -142,7 +160,7 @@ file in the tree that semgrep reports on purpose: write it from the harness
 
 Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app` and
 `fixtures/android-app`.
-Run `caller_harness.py push` from commondevops v6.33.0 with
+Run `caller_harness.py push` from commondevops v6.36.1 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
 The second repository needs read access to this one.
 
@@ -165,7 +183,7 @@ because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
 `.grype.yaml` are empty, the scan job is blocking, and a new ignore needs a
 deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
 `android-maestro:local`, then `scripts/check-image-gates.sh` runs the
-containerdevops 6.27.0 build gates (hadolint, base image age, structure test
+containerdevops 6.28.0 build gates (hadolint, base image age, structure test
 1.19.3, size, dive, dockle, Trivy, Grype). The newest published digests (every release
 lists its own in the release notes):
 
@@ -179,4 +197,10 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.16.0; README, the android-emulator maestro_image default and scripts/run-maestro.sh pin the 1.16.0 image).*
+## Next work
+
+- After the scaffold release with GS-MANAGED-001-T1: bump the scaffold and remove the PIE810 ignore (AND-SCAFFOLDLINT-001-T2, review 2027-01-16).
+- Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
+- From 2027-01-08: take Dependabot #152 (SC-DEP-006).
+
+*Last updated: 2027-01-02 (audit wave 22 and the v6.36.1 pins, unreleased).*

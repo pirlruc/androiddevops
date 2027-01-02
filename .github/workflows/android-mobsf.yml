@@ -2,6 +2,10 @@
 name: Android MobSF (reusable)
 
 on:
+  # CI-034: CodeQL reads a workflow whose only trigger is workflow_call as
+  # reachable from any event, and then flags its checkout refs. A dispatched run
+  # has no inputs and fails before it uses one.
+  workflow_dispatch:
   workflow_call:
     inputs:
       concurrency_suffix:
@@ -17,7 +21,7 @@ on:
         description: Python version used to install mobsfscan
         required: false
         type: string
-        default: "3.12"
+        default: "3.13"
       source_paths:
         description: Space-separated source directories to scan
         required: false
@@ -28,6 +32,11 @@ on:
         required: false
         type: string
         default: high
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private
@@ -44,7 +53,7 @@ concurrency:
 
 jobs:
   mobsf:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     permissions:
       contents: read

@@ -3,9 +3,8 @@
 # Field definitions: https://github.com/pirlruc/guardrails#deviation-rule
 # Approval flow: https://github.com/pirlruc/methodologies/blob/1.19.0/github-issue-adr/docs/process/guardrail-compliance.md
 #
-# None of these entries lower a numeric gate. key, org_default, and repo_value
-# are omitted. A suppression entry (CI-067) carries approved_by and a review
-# date at most lint_exception_max_days (14) away.
+# A suppression entry (CI-067) carries approved_by and a review date at most
+# lint_exception_max_days (14) away.
 
   # DOCKER-SEC-001 retired 2026-12-23. The image scans clean at HIGH and
   # CRITICAL and no scanner ignore remains.
@@ -15,26 +14,20 @@
   # android-maestro-image publishes with sign true and the 1.12.2 platform image
   # carries a keyless .sig. A GitHub Release of this repo has no binary asset
   # (1.12.2 has none), and caller APKs are signed with the caller keystore.
+  # CI-067 retired 2027-01-02: each reusable workflow declares workflow_dispatch
+  # (CI-034), so CodeQL reports no untrusted checkout and no alert needs a
+  # dismissal (AND-SELFCALL-001).
 
 deviations:
   - id: CI-067
-    epic: AND-CQL-001
+    epic: AND-SCAFFOLDLINT-001
     why: >-
-      Code-scanning alerts #41 to #46 and #49 (CodeQL
-      actions/untrusted-checkout/medium)
-      on the scripts checkouts of android-apk-sbom, android-codeql,
-      android-emulator, android-gradle-ci, android-mobsf and android-release-apk
-      are dismissed as false positives. Those reusables have only workflow_call
-      and no caller in this repository, so CodeQL resolves no trigger event and
-      GitHubEventJsonSource treats every expression as untrusted. Any
-      expression in a checkout ref is flagged, including job.workflow_sha
-      (shown with CodeQL 2.27.7 against variants, issue #112). The checkout
-      takes the commit of the workflow file, which the job requires
-      scripts_ref to equal (CI-034, #118), so no caller value selects it.
-      #49 is the checkout of #46 in android-release-apk: 1.16.0 moved it up in
-      the file, and a moved finding gets a new number.
-      Review: retire the entry if CodeQL resolves the trigger, or if an
-      in-repo caller is added.
+      ruff 0.17 reports PIE810 in scripts/lint-doc-links.py, which
+      github-scaffold 1.25.4 builds and this repository cannot change: every
+      sync rewrites it and the scaffold verify check rejects a local edit.
+      ruff.toml ignores only that rule on only that file. The code is
+      correct (two startswith calls on one value). The fix is github-scaffold
+      GS-MANAGED-001-T1.
     owner: pirlruc
     approved_by: pirlruc
-    review: 2027-01-06
+    review: 2027-01-16

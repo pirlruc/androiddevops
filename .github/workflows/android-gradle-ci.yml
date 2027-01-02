@@ -3,6 +3,10 @@
 name: Android Gradle CI (reusable)
 
 on:
+  # CI-034: CodeQL reads a workflow whose only trigger is workflow_call as
+  # reachable from any event, and then flags its checkout refs. A dispatched run
+  # has no inputs and fails before it uses one.
+  workflow_dispatch:
   workflow_call:
     inputs:
       concurrency_suffix:
@@ -83,10 +87,7 @@ on:
         type: boolean
         default: false
       runs_on:
-        description: >-
-          JSON value for runs-on. The default is the GitHub-hosted
-          ubuntu-24.04 label. A caller passes a JSON array of labels
-          to select a self-hosted runner.
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
         required: false
         type: string
         default: '"ubuntu-24.04"'
@@ -171,7 +172,7 @@ concurrency:
 
 jobs:
   gradle:
-    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
@@ -221,7 +222,25 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ inputs.java_version }}
-          cache: gradle
+
+      # CI-017: the cache of setup-java is keyed on the build files only, so
+      # sibling jobs of one caller would restore each other's partial cache.
+      - name: Name this call's Gradle cache
+        id: gradle_cache
+        env:
+          CALL: >-
+            ${{ github.workflow }}/${{ github.job }}/${{ inputs.concurrency_suffix }}/${{ inputs.gradle_tasks }}/${{ inputs.quality_mode }}
+        run: |
+          set -euo pipefail
+          printf 'id=%s\n' "$(printf '%s' "${CALL}" | sha256sum | cut -c1-16)" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-
 
       - name: Install unzip
         run: |
@@ -309,7 +328,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/vcpkg-binary
-          key: vcpkg-${{ runner.os }}-${{ inputs.vcpkg_triplet }}-${{ inputs.vcpkg_commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          key: vcpkg-${{ runner.os }}-${{ inputs.vcpkg_triplet }}-${{ inputs.vcpkg_commit }}-${{ hashFiles('**/vcpkg.json', '**/vcpkg-configuration.json') }}
           restore-keys: vcpkg-${{ runner.os }}-${{ inputs.vcpkg_triplet }}-${{ inputs.vcpkg_commit }}-
 
       - name: Pre-command
@@ -360,8 +379,14 @@ jobs:
           GRADLE_TASKS: ${{ inputs.gradle_tasks }}
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086
-          ./gradlew --no-daemon ${GRADLE_TASKS}
+          # Split on white space only: a task filter such as *.FuzzTest must not
+          # be matched against the files of the workspace.
+          mapfile -t tasks < <(printf '%s' "${GRADLE_TASKS}" | tr -s '[:space:]' '\n' | sed '/^$/d')
+          if [[ ${#tasks[@]} -eq 0 ]]; then
+            echo "::error::gradle_tasks is empty"
+            exit 1
+          fi
+          ./gradlew --no-daemon "${tasks[@]}"
 
       - name: Quality gate
         if: inputs.quality_mode != ''

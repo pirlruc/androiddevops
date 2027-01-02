@@ -13,7 +13,7 @@ dependencies = []
 # The MobSF source scan in .github/workflows/android-mobsf.yml.
 mobsfscan = ["mobsfscan==1.2.0"]
 # The script unit tests in the self-CI tests job and scripts/check-ci-local.sh.
-test = ["pytest==9.2.0"]
+test = ["pytest==9.2.0", "pyyaml==6.0.3"]
 
 [tool.uv]
 package = false

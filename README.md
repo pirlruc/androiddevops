@@ -1,5 +1,7 @@
 # androiddevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions workflows for Android builds, scans, emulator tests, and signed APKs.
 
 Pin every `uses:` to a **commit SHA**. Pass that same SHA as `scripts_ref`.
@@ -74,3 +76,7 @@ install Maestro on the host.
 | [android-maestro-image.yml](.github/workflows/android-maestro-image.yml) | Build, scan, and publish the Maestro CLI image to GHCR |
 
 Inputs are in [docs/workflows.md](docs/workflows.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

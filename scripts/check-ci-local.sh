@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Local CI parity (CI-008). Host PATH first; no extra OS packages.
+# The checks below use bash tests, which `sh` would skip without failing.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -19,14 +21,17 @@ if [[ -f .github/scaffold/scripts/issues-sync.py ]]; then
 	python3 .github/scaffold/scripts/issues-sync.py --yaml docs/issues.yml --validate-only
 fi
 
-# CI-067: the suppression diff that CI runs on a pull request.
-if [[ -f scripts/check_suppressions.py ]] && git rev-parse --verify origin/main >/dev/null 2>&1; then
-	python3 scripts/check_suppressions.py --base origin/main
+# CI-067: the suppression diff that CI runs on a pull request. The workflows set
+# pinned_script, so this fetches the checker of the commondevops pin.
+if [[ -f .github/scaffold/scripts/run-suppressions-local.sh ]] && git rev-parse --verify origin/main >/dev/null 2>&1; then
+	sh .github/scaffold/scripts/run-suppressions-local.sh "$ROOT" origin/main
 fi
 
 # GS-DEPPATH-001: a Dependabot entry that finds no manifest fails without a pull request.
 if [[ -f .github/scaffold/scripts/check-dependabot-from.py ]]; then
 	python3 .github/scaffold/scripts/check-dependabot-from.py .
+	# The second half of run_dependabot_policy in ops-repo-ci (SC-DEP-005).
+	uv run --with pyyaml python .github/scaffold/scripts/dependabot_registries.py .
 fi
 
 # SC-DEP-004 thresholds: vendored packs equal the pinned guardrails.
@@ -62,15 +67,10 @@ else
 	"${shfmt_bin}" -d scripts/*.sh
 	rm -f "${shfmt_bin}"
 fi
-if command -v ruff >/dev/null 2>&1; then
-	ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/check-cyclonedx-licenses.py scripts/fuzz \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
-else
-	uvx ruff check scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py \
-		scripts/check-cyclonedx-licenses.py scripts/fuzz \
-		scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
-fi
+# The paths and the ruff version of the commondevops doc-verify job.
+uvx ruff@0.17.8 check scripts/check-*.py scripts/fail-on-sarif-severity.py \
+	scripts/gradle-to-cyclonedx.py scripts/pom_licenses.py scripts/safe_xml.py \
+	scripts/validate-yaml.py scripts/lint-doc-links.py scripts/fuzz scripts/tests
 if command -v zizmor >/dev/null 2>&1; then
 	zizmor --min-severity=low .github/workflows
 else
@@ -89,7 +89,7 @@ if [[ -n "${queued}" ]]; then
 fi
 
 if [ -f docker/android-maestro/Dockerfile ]; then
-	if [ -z "${DOCKER_HOST:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then
+	if [ -z "${DOCKER_HOST:-}${DOCKER_CONTEXT:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then
 		export DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
 	fi
 	docker build -t android-maestro:local docker/android-maestro
@@ -103,7 +103,7 @@ fi
 if git diff --quiet origin/main -- scripts .clusterfuzzlite 2>/dev/null; then
 	echo "No parser change against origin/main: fuzzing skipped"
 else
-	if [ -z "${DOCKER_HOST:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then
+	if [ -z "${DOCKER_HOST:-}${DOCKER_CONTEXT:-}" ] && [ -S "${HOME}/.docker/desktop/docker.sock" ]; then
 		export DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
 	fi
 	bash scripts/run-fuzzers.sh 30

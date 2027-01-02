@@ -16,7 +16,9 @@ on:
 
 concurrency:
   group: devops-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request run is cancelled: a push to main sends the scan reports,
+  # and a cancelled upload leaves the server between two states (CI-002, CI-058).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -68,14 +70,18 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       shell_scripts: scripts/*.sh
       ruff_paths: >-
-        scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
-        scripts/check-cyclonedx-licenses.py scripts/fuzz
-        scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
+        scripts/check-android-guardrails.py scripts/check-cyclonedx-licenses.py
+        scripts/check-device-results.py scripts/check-kotlin-guardrails.py
+        scripts/check-mobsfscan-engine.py scripts/check-release.py
+        scripts/fail-on-sarif-severity.py scripts/gradle-to-cyclonedx.py
+        scripts/pom_licenses.py scripts/safe_xml.py scripts/validate-yaml.py
+        scripts/lint-doc-links.py
+        scripts/fuzz scripts/tests
       yaml_files: >-
         docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
         .github/dependabot.yml
@@ -86,19 +92,24 @@ jobs:
       check_workflow_jobs: true
       check_vendored_copies: true
       pinned_link_lint: true
+      # Ignore review dates, cooldowns and git registries (SC-DEP-001, SC-DEP-003,
+      # SC-DEP-005, SC-DEP-006).
+      run_dependabot_policy: true
       # A pin that stays behind the newest release for 14 days fails (CI-070).
       nested_pin_repos: pirlruc/commondevops pirlruc/containerdevops
       nested_pin_max_days: 14
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+      # The doc lint and the vendored copies check read github-scaffold.
+      scaffold_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       # The checker of the pin judges the pull request, not the copy in it (CI-034).
       pinned_script: true
 
@@ -107,10 +118,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       blocking: true
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -120,10 +131,10 @@ jobs:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       vendored_dir: scripts
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -132,7 +143,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       languages: python,actions
 
@@ -143,7 +154,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       image_paths: docker/
 
@@ -158,7 +169,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.0"
@@ -241,6 +252,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # Sends the gitleaks, semgrep and zizmor reports of the ops jobs to DefectDojo
+  # (CI-071). The default pattern, common-*-results*, takes no other artifact of
+  # this workflow. It runs while the repository variable DEFECTDOJO_URL is set,
+  # never for a pull request.
+  upload-scans:
+    needs: [ops]
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' &&
+      (needs.ops.result == 'success' || needs.ops.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
   # One required check for every other job (CI-032, CI-044). A skipped job
   # passes, so a Dependabot pull request can still merge.
   required:
@@ -257,7 +288,8 @@ jobs:
       - tests
       - wrappers
       - fuzz
+      - upload-scans
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       results: ${{ toJSON(needs) }}

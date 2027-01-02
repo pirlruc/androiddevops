@@ -30,6 +30,13 @@ A job that checks out the androiddevops scripts reads the commit of its own
 workflow file (`job.workflow_sha`, which is the `uses:` pin), fails unless
 `scripts_ref` names that same commit, and checks out that commit (CI-034).
 
+Every reusable workflow takes `runs_on`, a JSON value for `runs-on` (default
+`"ubuntu-24.04"`). Each one also declares `workflow_dispatch`, only so that
+CodeQL reads a trigger (CI-034): a dispatched run has no inputs and fails.
+
+The Gradle cache is keyed on the workflow, the job, `concurrency_suffix`, the
+task and the build files (CI-017).
+
 Every reusable workflow also takes `concurrency_suffix` (default empty). Its
 concurrency group is the workflow name, `github.workflow`, `github.ref`, and that
 suffix (CI-058), so two workflows in one caller do not cancel each other. Pass
@@ -89,6 +96,7 @@ JNI-BUILD-001 and JNI-BUILD-002. Two jobs, each with `contents: read`.
 | `gradle_dir` | `.` | Directory of `gradlew` for `jvm-checkjni` |
 | `java_version` | `17` | Temurin major version of `jvm-checkjni` |
 | `runs_on` | `"ubuntu-24.04"` | JSON value for `runs-on` |
+| `validate_wrapper` | `true` | Run wrapper validation before `jvm-checkjni` runs Gradle |
 
 `host-sanitizers` builds with `-fno-sanitize-recover=all`, sets
 `halt_on_error=1` and runs `ctest --no-tests=error`, so a run that finds no test
@@ -106,6 +114,7 @@ fail variants of every mode above. `-Pfailcase` (or `failcase=true` in
 
 | Input | Default | Meaning |
 | --- | --- | --- |
+| `validate_wrapper` | `true` | Run wrapper validation before Gradle (KT-BUILD-003) |
 | `java_version` | `17` | Temurin major version |
 | `build_command` | required | Compile command CodeQL traces |
 | `upload` | `never` | `never`, `always`, or `failure-only` |
@@ -119,7 +128,7 @@ the only job with `security-events: write`. It runs when `upload` is not
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `python_version` | `3.12` | Interpreter for the hash-locked install |
+| `python_version` | `3.13` | Interpreter for the hash-locked install |
 | `source_paths` | `app/src/main domain/src/main data/src/main` | Space-separated scan roots |
 | `min_severity` | `high` | SARIF rank that fails the job |
 
@@ -146,6 +155,12 @@ scan never passes without its semgrep rules.
 
 osv-scanner 2.6.0 is pinned by SHA-256. High and critical findings fail.
 
+`license_gate_exclude` (default empty) takes `name` or `group:name` entries,
+separated by commas. Each component of the bill carries the licences of its POM
+file in the Gradle cache, or of a parent POM. The job fails on a denied licence,
+on a component with no licence data, and on a bill with no component
+(SC-LIC-001). The same input and rules apply to `android-release-apk.yml`.
+
 ## `android-emulator.yml`
 
 | Input | Default | Meaning |
@@ -158,6 +173,19 @@ osv-scanner 2.6.0 is pinned by SHA-256. High and critical findings fail.
 | `boot_timeout_seconds` | `600` | Digits. Wait for `sys.boot_completed` |
 | `pre_emulator_script` | empty | Shell before the emulator process. Written to a file, not inlined |
 | `retry_count` | `1` | `0` or `1` extra attempt |
+| `gpu_mode` | `swiftshader_indirect` | `-gpu` of the emulator: `swiftshader_indirect`, `swangle` or `auto` |
+| `maestro_flows` | empty | Relative folder of Maestro flows, run after `script` |
+| `maestro_image` | the newest release | `android-maestro` pinned by digest |
+| `validate_wrapper` | `true` | Run wrapper validation before Gradle |
+| `packages_token` | secret | `packages:read` on the Maestro image. Empty uses `github.token` |
+
+The caller job grants `contents: read` and `packages: read`. The
+`android-maestro` package is private, so its settings give the caller repository
+read access, or the caller passes `packages_token`.
+
+A run needs evidence of a device test: a result under
+`build/outputs/androidTest-results` written by this run, or `maestro_flows`.
+A failed test is printed with its message, and the reports are kept for one day.
 
 The job enables KVM before boot and refuses to fall back to software
 acceleration. The runner `script:` is one line,
@@ -180,17 +208,26 @@ in the environment. Keep this workflow off pull requests.
 | `dependencies_task` | `:app:dependencies` | Task that prints the classpath for the bill |
 | `validate_wrapper` | `true` | Run wrapper validation before Gradle, so an unknown wrapper jar never sees the keystore secrets (KT-BUILD-003) |
 | `pre_command` | empty | Shell command after checkout, before the wrapper validation and Gradle |
+| `release_tag` | empty | Annotated SemVer tag to check out and build. Empty uses the tag of a tag run |
+| `allow_untagged` | `false` | Build with no release tag. The result is not a release |
+| `changelog` | `CHANGELOG.md` | File with the `## [<version>]` section of the tag |
+| `license_gate_exclude` | empty | Components the licence gate skips |
+
+With a tag, the job fails unless the tag is annotated and names the checked-out
+commit, the changelog has its section, and the `versionName` of each APK is the
+tag without its `v` (REL-VER-003, `scripts/check-release.py`). A manual release
+passes `release_tag: ${{ inputs.tag }}`.
 
 Signing secrets, all or none: `keystore_base64`, `keystore_password`,
-`key_alias`, `key_password`. The step appends them to `gradle.properties`
-and restores that file when it exits. They are not Gradle command arguments.
+`key_alias`, `key_password`. The step appends them to `gradle.properties`,
+keeps that file at mode 0600 while Gradle runs, and restores it when it exits. They are not Gradle command arguments.
 The keystore file is removed when the step exits. Every APK in `apk_dir` must
-pass `apksigner verify` with the certificate of the release key, so an unsigned
+pass `apksigner verify`, and every signer must be the release key, so an unsigned
 or debug-signed APK fails, whatever its file name is. `scripts/assemble-release.sh`
 and `scripts/verify-release-apk.sh` do this. Gradle dependency cache is off on this job.
 
 Pass that artifact name to
-[common-release](https://github.com/pirlruc/commondevops/blob/v6.33.0/.github/workflows/common-release.yml)
+[common-release](https://github.com/pirlruc/commondevops/blob/v6.36.1/.github/workflows/common-release.yml)
 `release_artifact` from a later job in the same run. common-release writes the
 `.sha256` files. The caller job cannot set `environment` on this workflow; the
 `environment` input is what selects it.
@@ -206,12 +243,13 @@ when a GitHub Release is published.
 | `publish` | `false` | `workflow_dispatch` only. Also pushes the image |
 
 The release event publishes without that input. Docker Hub is skipped.
-`containerdevops` is pinned at tag 6.27.0 (`ddad4e9`) and the release digest
-job at commondevops v6.33.0 (`f7932e7`). The image is linux/amd64. The scan
+`containerdevops` is pinned at tag 6.28.0 (`4624278`) and the release digest
+job at commondevops v6.36.1 (`2773fc5`). The image is linux/amd64. The scan
 job is blocking and reads `docker/android-maestro/.trivyignore.yaml`.
 `publish` needs `build` and `scan`, so a failed lint or scan publishes
 nothing. The build, scan, and publish jobs skip a Dependabot or fork pull
 request, whose token cannot write packages. A pull request run cancels the
 previous one. A release or dispatch run never cancels. The publish job signs
-the image when this repository is public and sets `image_documentation` and
+the image when this repository is public (a failed signature, attestation or
+platform check fails the job) and sets `image_documentation` and
 `image_url`.
