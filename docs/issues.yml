@@ -1292,6 +1292,8 @@ milestones:
               (build cached). Both named the failing test. The default stays
               swiftshader_indirect until a hosted runner is measured.
             title: Print the failed tests and add an input for the graphics mode
+            description: |-
+              The result files are `**/build/outputs/androidTest-results/connected/**/*.xml`. `-gpu swangle` draws the scenes that `swiftshader_indirect` cannot. The guest setting `GuestAngle = on` is no alternative: emulator 37.3.10 crashes during boot with it. mat-aventuras swaps the option with a script until there is an input, see https://github.com/pirlruc/mat-aventuras/pull/270.
             instructions:
               files:
                 - .github/workflows/android-emulator.yml
@@ -1322,6 +1324,8 @@ milestones:
           - id: AND-GODOT-001-T1
             status: open
             title: Compare the existing script with a shared workflow
+            description: |-
+              The existing check is `scripts/check-godot.sh` in mat-aventuras. It imports the project, loads each scene, and checks the time limit of the host script.
             instructions:
               files:
                 - .github/workflows/
@@ -1353,6 +1357,8 @@ milestones:
           - id: AND-IDESYNC-001-T1
             status: open
             title: Measure a Tooling API sync and add it as an option
+            description: |-
+              The Tooling API jar is part of each Gradle distribution (`lib/`), so the step needs no new download. A working single-file Java program and its caller are in mat-aventuras: `gradle/ide-sync/IdeSync.java` and `scripts/check-ide-sync.sh`, see https://github.com/pirlruc/mat-aventuras/pull/268.
             instructions:
               files:
                 - .github/workflows/android-gradle-ci.yml
