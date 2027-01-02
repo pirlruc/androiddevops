@@ -53,9 +53,9 @@ multi-ecosystem-groups:
     commit-message:
       prefix: build
       include: scope
-    cooldown:
-      default-days: 7
 
+# Dependabot ignores a cooldown under multi-ecosystem-groups, so each entry has
+# its own (SC-DEP-006).
 updates:
   # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
   - package-ecosystem: github-actions
@@ -67,6 +67,8 @@ updates:
       security-updates:
         applies-to: security-updates
         patterns: ["*"]
+    cooldown:
+      default-days: 7
     registries:
       - github-private
   # uv, not pip: a registry on a pip entry turns off external code, and the
@@ -82,6 +84,8 @@ updates:
       security-updates:
         applies-to: security-updates
         patterns: ["*"]
+    cooldown:
+      default-days: 8
     registries:
       - github-private
   # .clusterfuzzlite holds the digest-pinned fuzz builder (CI-030).
@@ -97,10 +101,13 @@ updates:
       security-updates:
         applies-to: security-updates
         patterns: ["*"]
+    cooldown:
+      default-days: 7
     registries:
       - github-private
     ignore:
-      # KT-BUILD-001. The image is Temurin 25. 22, 23, and 24 are not LTS.
+      # KT-BUILD-001: the image is Temurin 25, and 22, 23 and 24 are not LTS.
+      # review: 2027-06-30
       - dependency-name: "eclipse-temurin"
         versions: ["22", "23", "24"]
 
