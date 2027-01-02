@@ -23,10 +23,20 @@ until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do
 	sleep 2
 done
 
-bash -c "${CALLER_SCRIPT}"
+results="$(dirname "$0")/check-device-results.py"
+# Result files older than this marker are not from this run.
+marker="$(mktemp "${RUNNER_TEMP:-/tmp}/device-tests.XXXXXX")"
+status=0
+bash -c "${CALLER_SCRIPT}" || status=$?
+if ((status != 0)); then
+	python3 "${results}" --since "${marker}" || true
+	exit "${status}"
+fi
 
 if [[ -z "${MAESTRO_FLOWS:-}" ]]; then
-	exit 0
+	# Without Maestro the script itself must have run a device test (CI-073).
+	python3 "${results}" --since "${marker}" --require
+	exit
 fi
 case "${MAESTRO_FLOWS}" in
 *..* | /* | *$'\n'*)
@@ -42,6 +52,12 @@ if [[ ! "${MAESTRO_IMAGE:-}" =~ ^ghcr.io/pirlruc/android-maestro@sha256:[0-9a-f]
 	echo "::error::maestro_image must be ghcr.io/pirlruc/android-maestro pinned by digest" >&2
 	exit 1
 fi
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+# Docker would mount a missing folder as an empty one, and adb would be absent.
+if [[ -z "${sdk}" || ! -d "${sdk}/platform-tools" ]]; then
+	echo "::error::ANDROID_HOME has no platform-tools to mount for Maestro" >&2
+	exit 1
+fi
 pulled=0
 for _attempt in 1 2 3; do
 	if docker pull "${MAESTRO_IMAGE}"; then
@@ -54,7 +70,6 @@ if [[ "${pulled}" -ne 1 ]]; then
 	echo "::error::could not pull the maestro image" >&2
 	exit 1
 fi
-sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 docker run --rm --network host \
 	-v "${PWD}:/workspace:ro" \
 	-w /workspace \
