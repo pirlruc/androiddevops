@@ -16,7 +16,7 @@ FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f
 COPY maestro.sha256 /tmp/maestro.sha256
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-         curl=8.5.0-2ubuntu10.17 \
+         curl=8.5.0-2ubuntu10.18 \
          unzip=6.0-28ubuntu4.1 \
     && curl -fsSL --retry 5 --retry-delay 2 -o /tmp/maestro.zip \
         https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip \
