@@ -1595,7 +1595,7 @@ milestones:
             guardrail_refs:
               - CI-018
       - id: AND-PIN-002
-        status: open
+        status: done
         title: Pin commondevops v6.36.1 and send the scan reports
         overview:
           problem: >-
@@ -1658,7 +1658,10 @@ milestones:
             guardrail_refs:
               - CI-034
           - id: AND-PIN-002-T3
-            status: open
+            status: done
+            resolution: >-
+              The owner set DEFECTDOJO_URL and the Cloudflare pair on 2027-01-02. The first main run
+              after PR #153 (53298961386) uploaded the zizmor, gitleaks and semgrep reports.
             title: 'Set the findings server address and see one upload'
             instructions:
               files:

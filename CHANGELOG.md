@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2027-01-02
+
 ### Breaking changes for callers
 
 - **Breaking.** The licence of the repository changes from MIT to Apache-2.0, with a `NOTICE` file (AND-NJORD-001-T1).

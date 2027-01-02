@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | **Remote** | <https://github.com/pirlruc/androiddevops> (public). The owner can set the repo private. Do not change visibility from an agent session. |
-| **Branch** | `main`. The newest release is **1.16.0**; read the commit with `git rev-list -n1 1.16.0`. `android-maestro` publishes to GHCR. |
+| **Branch** | `main`. The newest release is **2.0.0** (PR #153, 2027-01-02), a major: callers grant `packages: read` to `android-emulator.yml`; read the commit with `git rev-list -n1 2.0.0`. `android-maestro` publishes to GHCR. |
 | **Role** | Reusable GitHub Actions for Android Gradle callers |
 
 ## Pins
@@ -33,7 +33,7 @@
 | AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
 | AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
-| AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets. T4 done: containerdevops 6.28.0 |
+| AND-PIN-002 commondevops v6.36.1 | done in 2.0.0: T1 pins, T2 scan upload, T3 the first upload on main (run 53298961386), T4 containerdevops 6.28.0 |
 | AND-NJORD-001 other owner | done on the branch: Apache-2.0 with `NOTICE` (T1), `runs_on` (T2); T3 rejected |
 | AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
@@ -203,4 +203,4 @@ verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 - Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
 - From 2027-01-08: take Dependabot #152 (SC-DEP-006).
 
-*Last updated: 2027-01-02 (audit wave 22 and the v6.36.1 pins, unreleased).*
+*Last updated: 2027-01-02 (release 2.0.0: audit wave 22, the v6.36.1 pins, the Apache-2.0 licence; the owner rewrite waits on the local branch feature-njordlabs-move, AND-NJORD-001-T4).*
