@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pins containerdevops 6.28.0 (`46242787982d0d0ada255945672c7884c1480dfc`) for the `android-maestro` lint, build, scan, publish and registry sweep and for `scripts/check-image-gates.sh`. A failed cosign signature, attestation, provenance or platform check fails the publish, and the image lint runs with ci-lint 6.36.0 (AND-PIN-002-T4).
 - `ruff.toml` ignores PIE810 in the scaffold-built `scripts/lint-doc-links.py` only, under the CI-067 deviation, review 2027-01-16 (AND-SCAFFOLDLINT-001).
 - README and the `maestro_image` default of `android-emulator.yml` pin the 1.16.0 `android-maestro` index digest (CI-062).
 - Each reusable workflow declares `workflow_dispatch`, so CodeQL reports no untrusted checkout, and the CI-067 deviation is removed (CI-034, AND-SELFCALL-001). A dispatched run has no inputs and fails.

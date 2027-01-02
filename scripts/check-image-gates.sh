@@ -9,7 +9,7 @@ set -euo pipefail
 
 # Keep in step with the containerdevops pin in android-maestro-image.yml.
 CDO_REPO="https://github.com/pirlruc/containerdevops.git"
-CDO_SHA="ddad4e921bbc52089d9b18ca6f1886cf6a3065ef" # 6.27.0
+CDO_SHA="46242787982d0d0ada255945672c7884c1480dfc" # 6.28.0
 IMAGE="${1:-android-maestro:local}"
 
 # dive and the scanners read DOCKER_HOST, not the docker context. Name the daemon

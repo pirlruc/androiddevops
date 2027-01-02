@@ -16,7 +16,7 @@
 | github-scaffold | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408`. `.github/scaffold-archetype` is `infra`. |
 | methodologies | citations at **1.19.0**; `scripts/lint-doc-links.py` is the copy github-scaffold builds |
 | commondevops | v6.36.1 `2773fc57e3d6676584008f00a633f1a1950cedda`. No copy of it is vendored: `pinned_script` runs its suppression checker |
-| containerdevops | tag **6.27.0** → `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` |
+| containerdevops | tag **6.28.0** → `46242787982d0d0ada255945672c7884c1480dfc` |
 | ci-lint (local Docker fallback and ops-repo-ci default) | `6.36.0` `sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4` |
 | ruff (local CI; CI takes it from ci-lint) | `0.17.8` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
@@ -33,7 +33,7 @@
 | AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
 | AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
-| AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets |
+| AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets. T4 done: containerdevops 6.28.0 |
 | AND-NJORD-001 other owner | done on the branch: Apache-2.0 with `NOTICE` (T1), `runs_on` (T2); T3 rejected |
 | AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
@@ -93,7 +93,7 @@ faults. Name a new rescan in the pattern of `security.yml`.
 `security.yml` (weekly) runs the commondevops orchestrator with a blocking
 Trivy rescan and an advisory posture rescan of the newest released
 `ghcr.io/pirlruc/android-maestro`, plus a list-only registry sweep
-(containerdevops 6.27.0, `delete` stays false). `artifact-sweep.yml` is the
+(containerdevops 6.28.0, `delete` stays false). `artifact-sweep.yml` is the
 nightly commondevops sweep. A red first rescan is expected until an image built
 from the 2.14.0 sources is released.
 
@@ -183,7 +183,7 @@ because the base already has libc 2.39-0ubuntu8.13. `.trivyignore.yaml` and
 `.grype.yaml` are empty, the scan job is blocking, and a new ignore needs a
 deviation and an expiry within `vuln_ignore_max_days` (30). Local CI builds
 `android-maestro:local`, then `scripts/check-image-gates.sh` runs the
-containerdevops 6.27.0 build gates (hadolint, base image age, structure test
+containerdevops 6.28.0 build gates (hadolint, base image age, structure test
 1.19.3, size, dive, dockle, Trivy, Grype). The newest published digests (every release
 lists its own in the release notes):
 
@@ -202,6 +202,5 @@ verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 - After the scaffold release with GS-MANAGED-001-T1: bump the scaffold and remove the PIE810 ignore (AND-SCAFFOLDLINT-001-T2, review 2027-01-16).
 - Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
 - From 2027-01-08: take Dependabot #152 (SC-DEP-006).
-- Move the containerdevops pin when 6.28.0 is released.
 
 *Last updated: 2027-01-02 (audit wave 22 and the v6.36.1 pins, unreleased).*

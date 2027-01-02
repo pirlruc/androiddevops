@@ -1621,6 +1621,18 @@ milestones:
               - 'uv run --project scripts --only-group test python -m pytest scripts/tests/test_scan_upload.py'
             guardrail_refs:
               - CI-071
+          - id: AND-PIN-002-T4
+            status: done
+            title: 'Move the containerdevops pin to 6.28.0'
+            instructions:
+              files:
+                - .github/workflows/android-maestro-image.yml
+                - .github/workflows/security.yml
+                - scripts/check-image-gates.sh
+            verification:
+              - 'bash scripts/check-ci-local.sh'
+            guardrail_refs:
+              - CI-034
           - id: AND-PIN-002-T3
             status: open
             title: 'Set the findings server address and see one upload'
