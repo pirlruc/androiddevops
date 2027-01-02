@@ -66,10 +66,9 @@ else
 	rm -f "${shfmt_bin}"
 fi
 # The paths and the ruff version of the commondevops doc-verify job.
-# scripts/lint-doc-links.py is built by github-scaffold and is not linted here.
 uvx ruff@0.17.5 check scripts/check-*.py scripts/fail-on-sarif-severity.py \
 	scripts/gradle-to-cyclonedx.py scripts/pom_licenses.py scripts/safe_xml.py \
-	scripts/validate-yaml.py scripts/fuzz scripts/tests
+	scripts/validate-yaml.py scripts/lint-doc-links.py scripts/fuzz scripts/tests
 if command -v zizmor >/dev/null 2>&1; then
 	zizmor --min-severity=low .github/workflows
 else

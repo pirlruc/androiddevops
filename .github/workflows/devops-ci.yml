@@ -72,14 +72,13 @@ jobs:
     with:
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       shell_scripts: scripts/*.sh
-      # scripts/lint-doc-links.py is left out: github-scaffold builds it, and
-      # the repository does not edit it.
       ruff_paths: >-
         scripts/check-android-guardrails.py scripts/check-cyclonedx-licenses.py
         scripts/check-device-results.py scripts/check-kotlin-guardrails.py
         scripts/check-mobsfscan-engine.py scripts/check-release.py
         scripts/fail-on-sarif-severity.py scripts/gradle-to-cyclonedx.py
         scripts/pom_licenses.py scripts/safe_xml.py scripts/validate-yaml.py
+        scripts/lint-doc-links.py
         scripts/fuzz scripts/tests
       yaml_files: >-
         docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
