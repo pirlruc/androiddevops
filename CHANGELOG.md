@@ -7,11 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes for callers
+
+- `android-emulator.yml` needs `packages: read` in the caller job's `permissions`. Without it GitHub refuses the whole workflow run. The private `android-maestro` package must also give the caller repository read access, or pass the `packages_token` secret.
+- `android-emulator.yml` fails a run with no executed device test and no `maestro_flows`. A `script` such as `./gradlew :app:testDebugUnitTest` no longer passes (AND-DES-03).
+- `android-release-apk.yml` needs a release tag: a tag run, or the new `release_tag` input. It fails unless the tag is annotated and SemVer, `CHANGELOG.md` has its section, and each APK has that `versionName` (REL-VER-003). `allow_untagged: true` builds without a tag (AND-BUG-07).
+- `android-apk-sbom.yml` and `android-release-apk.yml` fail on a dependency with no licence in its POM or a parent POM. `license_gate_exclude` names a reviewed one (SC-LIC-001, AND-BUG-01).
+- `android-codeql.yml`, `android-emulator.yml`, `android-jni-checks.yml` and `android-jvm-fuzz.yml` validate the Gradle wrapper. `validate_wrapper: false` turns it off (KT-BUILD-003).
+- `guardrail_checks: true` parses the files: every nested `build.gradle.kts` that configures the compiler needs `allWarningsAsErrors` set to a literal `true`, and `false` fails anywhere (AND-BUG-03).
+- A signing secret that starts with a space or a tab fails, and every signer of an APK must be the release key, so a rotated key lineage fails (AND-BUG-04).
+
+### Added
+
+- `runs_on` on every reusable Linux job (AND-NJORD-001-T2).
+- `android-emulator.yml`: `gpu_mode` (`swiftshader_indirect`, `swangle` or `auto`), the failed device tests with their messages in the log, and their reports as an artifact for one day (AND-EMUREPORT-001).
+
 ### Changed
 
 - README and the `maestro_image` default of `android-emulator.yml` pin the 1.16.0 `android-maestro` index digest (CI-062).
+- Each reusable workflow declares `workflow_dispatch`, so CodeQL reports no untrusted checkout, and the CI-067 deviation is removed (CI-034, AND-SELFCALL-001). A dispatched run has no inputs and fails.
+- The Gradle cache is keyed per workflow, job, `concurrency_suffix` and task (CI-017). The first run after the update starts with an empty cache.
+- `android-mobsf.yml` defaults to Python 3.13 (PY-RUN-003).
+- guardrails 1.25.3 and github-scaffold 1.25.4. The vendored suppression checker is removed: CI and local CI run the checker of the commondevops pin.
 
 ### Fixed
+
+- The licence gate passed every APK: the bill carried no licence. Licences now come from the POM files, and a bill with no component fails (SC-LIC-001).
+- `android-emulator.yml` could not pull the private Maestro image, and mounted an empty folder when `ANDROID_HOME` had no `platform-tools`.
+- The `android-maestro` build pins `curl` 8.5.0-2ubuntu10.18; Ubuntu no longer serves 10.17.
+- `scripts/check-ci-local.sh` run with `sh` skipped its bash tests without failing. It now starts bash, and it keeps a `DOCKER_CONTEXT` that the caller set. `scripts/check-image-gates.sh` reads the daemon of that context.
+- `assemble-release.sh` keeps `gradle.properties` at mode 0600 while it holds the passwords. `verify-release-apk.sh` reads the signer lines of apksigner 37.
+- `--tests *.FuzzTest` is no longer matched against workspace files, and the vcpkg cache key reads manifests in sub-folders.
 
 - `scripts/run-maestro.sh` starts the 1.16.0 `android-maestro` image. Its default was still the image of 1.7.0, and a test now compares it with the README (CI-062).
 

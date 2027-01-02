@@ -1216,7 +1216,14 @@ milestones:
             verification:
               - A local run of check_eol.py names the Ubuntu release of the base
       - id: AND-SELFCALL-001
-        status: open
+        status: done
+        resolution: >-
+          No in-repo caller and no dismissal: each reusable workflow declares
+          workflow_dispatch, as CI-034 prescribes, and CodeQL 2.27.7 with the
+          security-and-quality suite then reports 0 results (6 before). A
+          caller in devops-ci.yml also gave 0, but zizmor 1.32 flags its local
+          uses (self-repository), which would need a new ignore. The CI-067
+          entry is removed.
         title: Decide whether an in-repo caller replaces the dismissed CodeQL alerts
         decision: In the context of six CodeQL alerts on the scripts checkout that are dismissed as
           false positives, facing a new alert number each time that checkout moves in a file, we
@@ -1238,7 +1245,11 @@ milestones:
           - CI-067
         tasks:
           - id: AND-SELFCALL-001-T1
-            status: open
+            status: done
+            resolution: >-
+              Measured with callers of all six workflows (0 results) and with
+              the trigger declaration (0 results). The runner minutes were not
+              measured, because no caller was added.
             title: Measure the caller and bring the choice to the CI-067 review
             instructions:
               files:
@@ -1272,7 +1283,14 @@ milestones:
           - KT-TEST-002
         tasks:
           - id: AND-EMUREPORT-001-T1
-            status: open
+            status: done
+            resolution: >-
+              The failed tests are printed, their reports are kept for one day,
+              and gpu_mode is an input. Local measurement with emulator and API
+              36 on 2027-01-02, one run each: swiftshader_indirect boot 29 s and
+              tests 50 s (first Gradle build), swangle boot 26 s and tests 31 s
+              (build cached). Both named the failing test. The default stays
+              swiftshader_indirect until a hosted runner is measured.
             title: Print the failed tests and add an input for the graphics mode
             instructions:
               files:
@@ -1342,3 +1360,212 @@ milestones:
             verification:
               - The step passes for the normal fixture and fails for the fixture above
               - The job time with and without the step is in the pull request
+      - id: AND-AUDIT22-001
+        status: open
+        title: Fix the findings of the 2026-12-25 audit
+        overview:
+          problem: >-
+            An audit found gates that pass without judging anything, a release
+            build that does not check its tag, and workflows that cannot pull
+            their own private image.
+          goal: Each gate fails when it has no evidence, and each open finding has a Task.
+        decision: >-
+          In the context of reusable workflows that other repositories trust as
+          gates, facing gates that pass on zero input, we decided to parse the
+          real files and to fail when there is nothing to judge, to achieve a
+          green run that means the check ran, accepting that some callers fail
+          on their next pin bump until they pass a new input or fix their build.
+        acceptance_criteria:
+          - Each fixed finding has a test that failed before the fix
+          - A deferred finding is an open Task with its reason
+        guardrail_refs:
+          - CI-035
+          - CI-073
+        tasks:
+          - id: AND-AUDIT22-001-T1
+            status: done
+            title: 'AND-BUG-01: licence data from the POM files, and fail on a bill with no component or no licence'
+            instructions:
+              files:
+                - scripts/gradle-to-cyclonedx.py
+                - scripts/pom_licenses.py
+                - scripts/check-cyclonedx-licenses.py
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T2
+            status: done
+            title: 'AND-BUG-02: pull the private Maestro image and mount a real platform-tools folder'
+            instructions:
+              files:
+                - .github/workflows/android-emulator.yml
+                - scripts/emulator-run.sh
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T3
+            status: done
+            title: 'AND-BUG-03: parse the manifests and the build files'
+            instructions:
+              files:
+                - scripts/check-android-guardrails.py
+                - scripts/check-kotlin-guardrails.py
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T4
+            status: done
+            title: 'AND-BUG-04: signing secrets in a 0600 file, every signer checked'
+            instructions:
+              files:
+                - scripts/assemble-release.sh
+                - scripts/verify-release-apk.sh
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T5
+            status: done
+            title: 'AND-BUG-07: the release APK job checks the tag, CHANGELOG.md and versionName'
+            instructions:
+              files:
+                - .github/workflows/android-release-apk.yml
+                - scripts/check-release.py
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T6
+            status: done
+            resolution: 'The unzip part of the finding is wrong: apt-get download checks the archive against the hash of the signed index (apt-get download --print-uris unzip prints it), and the job does not run in the cpp-dev container.'
+            title: 'AND-BUG-05: validate the wrapper, split Gradle arguments without globbing, hash every vcpkg manifest'
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+                - .github/workflows/android-jvm-fuzz.yml
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T7
+            status: done
+            resolution: 'The wrapper wait part of the finding is wrong: the job waits only on a push, and all-fixture-wrappers.yml runs on every push to main with no path filter.'
+            title: 'AND-BUG-06: Python 3.13'
+            instructions:
+              files:
+                - .github/workflows/android-mobsf.yml
+                - .github/workflows/devops-ci.yml
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T8
+            status: done
+            title: 'AND-DES-03: fail an emulator run with no device test, and key the Gradle cache per call'
+            instructions:
+              files:
+                - .github/workflows/android-emulator.yml
+                - scripts/check-device-results.py
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T9
+            status: done
+            title: 'AND-DES-01: empty top-level permissions in the Maestro image workflow'
+            instructions:
+              files:
+                - .github/workflows/android-maestro-image.yml
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-AUDIT22-001-T10
+            status: done
+            title: 'Meet the Dependabot policy checks of github-scaffold 1.25.4'
+            instructions:
+              files:
+                - .github/dependabot.yml
+                - .clusterfuzzlite/Dockerfile
+            verification:
+              - 'python3 .github/scaffold/scripts/check-dependabot-from.py .'
+          - id: AND-AUDIT22-001-T11
+            status: done
+            title: 'Delete the vendored suppression checker, which pinned_script replaces'
+            instructions:
+              files:
+                - scripts/check-ci-local.sh
+            verification:
+              - 'bash scripts/check-ci-local.sh'
+          - id: AND-AUDIT22-001-T12
+            status: open
+            title: 'AND-BUG-07: a Maven vulnerability scan on pull requests in android-gradle-ci.yml (KT-SEC-004, SC-VULN-001)'
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+            verification:
+              - 'A caller pull request with a vulnerable dependency fails'
+          - id: AND-AUDIT22-001-T13
+            status: open
+            title: 'AND-DES-01: move the Maestro image to container-image-pipeline.yml'
+            instructions:
+              files:
+                - .github/workflows/android-maestro-image.yml
+            verification:
+              - 'A release publishes an image only when docker/android-maestro changed'
+          - id: AND-AUDIT22-001-T14
+            status: open
+            title: 'AND-DES-03: StrandHogg findings of mobsfscan with targetSdk 30 or higher'
+            instructions:
+              files:
+                - .github/workflows/android-mobsf.yml
+            verification:
+              - 'A manifest without singleInstance passes for targetSdk 36, without an ignore file'
+          - id: AND-AUDIT22-001-T15
+            status: open
+            title: 'AND-BUG-03: enforce the Kotlin and Android profile thresholds from the Gradle reports'
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+            verification:
+              - 'A coverage report below the threshold fails the job'
+          - id: AND-AUDIT22-001-T16
+            status: done
+            title: Make the local CI pass again, with the curl pin of the image and the scripts started by sh
+            instructions:
+              files:
+                - docker/android-maestro/Dockerfile
+                - scripts/check-ci-local.sh
+                - scripts/check-image-gates.sh
+            verification:
+              - 'DOCKER_CONTEXT=default sh scripts/check-ci-local.sh'
+      - id: AND-NJORD-001
+        status: open
+        title: Make the repository usable under another owner
+        overview:
+          problem: >-
+            The licence names one owner, and some jobs are fixed to one runner
+            label.
+          goal: A copy under another owner runs without an edit of the workflows' runner.
+        decision: >-
+          In the context of a repository that an organisation will own, facing
+          hard-coded runner labels and a personal licence line, we decided to
+          make the runner an input and to hand the licence to its owner, to
+          achieve a move without workflow edits, accepting one more input on
+          each reusable workflow.
+        acceptance_criteria:
+          - The licence names its owner
+          - Every reusable Linux job takes runs_on
+        guardrail_refs:
+          - CI-018
+        tasks:
+          - id: AND-NJORD-001-T1
+            status: open
+            title: 'Settle the licence of the repository'
+            instructions:
+              files:
+                - LICENSE
+            verification:
+              - 'The licence file names the intended owner'
+          - id: AND-NJORD-001-T2
+            status: done
+            title: 'Take runs_on in every reusable Linux job'
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests'
+          - id: AND-NJORD-001-T3
+            status: rejected
+            resolution: 'The tree has no guard that compares github.repository with a fixed owner. The one comparison is the fork guard of android-maestro-image.yml, which compares with github.repository.'
+            title: 'Compare owner guards with job.workflow_repository'
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'grep github.repository .github/workflows'

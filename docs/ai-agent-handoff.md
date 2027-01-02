@@ -12,10 +12,10 @@
 
 | Component | Ref |
 | --- | --- |
-| guardrails | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
-| github-scaffold | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b`. `.github/scaffold-archetype` is `infra`. |
-| methodologies | citations and `scripts/lint-doc-links.py` at **1.19.0** |
-| commondevops | v6.33.0 `f7932e71ccde0323e83423dc58a2633d8d1a6341`. The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
+| guardrails | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` |
+| github-scaffold | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408`. `.github/scaffold-archetype` is `infra`. |
+| methodologies | citations at **1.19.0**; `scripts/lint-doc-links.py` is the copy github-scaffold builds |
+| commondevops | v6.33.0 `f7932e71ccde0323e83423dc58a2633d8d1a6341`. No copy of it is vendored: `pinned_script` runs its suppression checker |
 | containerdevops | tag **6.27.0** → `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` |
 | ci-lint (local Docker fallback and ops-repo-ci default) | `6.22.0` `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
@@ -31,6 +31,9 @@
 | AND-005 Maestro image | done. 1.10.0 linux/amd64 `sha256:b11c589ebfcb9b518074d8b9d0974cd8e225562d24c8d046df009c5c51f174e0`. Doksi and Arbigent are not images here: Doksi is a paid cloud service, and Arbigent was skipped. |
 | AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
+| AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
+| AND-NJORD-001 other owner | open: T1 licence, done by someone else |
+| AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
 
 ## Private later
@@ -47,11 +50,10 @@ today and has the same limit once it is private. Pass
 `COMMONDEVOPS_READ_TOKEN` when that happens. `github.token` is the fallback
 while commondevops is public.
 
-`docs/guardrail-deviations.yml` holds one entry, CI-067 (review 2027-01-06): the
-CodeQL `actions/untrusted-checkout/medium` alerts on the scripts checkout of the
-reusable workflows are false positives. Moving that checkout in a file gives its
-alert a new number, as #46 became #49 in 1.16.0. An in-repo caller of a workflow
-clears its alert, but zizmor flags the local `./` call (AND-SELFCALL-001).
+`docs/guardrail-deviations.yml` holds no entry. CI-067 is retired: each
+reusable workflow declares `workflow_dispatch` (CI-034), so CodeQL 2.27.7 reports
+no untrusted checkout (AND-SELFCALL-001). Keep the declaration in a new reusable
+workflow; `scripts/tests/test_workflows.py` checks it.
 SC-SIGN-001 is retired (public repo, signed image) and DOCKER-SEC-001 is retired
 (Maestro 2.14.0 has no high or critical findings, and the scanner ignore files
 are empty). CI-032 is
@@ -87,6 +89,12 @@ from the 2.14.0 sources is released.
 
 ## Known pitfalls
 
+- dive and the scanners read `DOCKER_HOST`, not the docker context. `check-image-gates.sh` sets it from the current context, so `DOCKER_CONTEXT=default` builds and scans on one daemon.
+- apksigner 37 prints `V2 Signer: certificate SHA-256 digest:`, and 36 prints `Signer #1 certificate ...`. `verify-release-apk.sh` reads both.
+- `check-dependabot-from.py` of scaffold 1.25.4 rejects the bare `gcr.io` host, which the update service allows. `.clusterfuzzlite/Dockerfile` names the same image by `us-docker.pkg.dev/oss-fuzz-base/gcr.io/` until the scaffold is fixed.
+- ruff 0.17 reports PIE810 in `scripts/lint-doc-links.py`, which the scaffold builds, so `ruff_paths` leaves that file out.
+- The image digest of Dependabot pull request #152 was one day old on 2027-01-02. Take it from 2027-01-08 (SC-DEP-006).
+- A POM with no licence, also through its parents, fails the licence gate. Gradle downloads parent POMs during `dependencies`, checked on 144 components of the fixture plus common libraries.
 - Dependabot clones submodules for every ecosystem, so each entry needs `registries: [github-private]`. A registry turns off external code, and the pip updater then rejects any requirements file (`unexpected_external_code`). That is why `scripts/` is a uv project with `override-dependencies` (AND-DEPPIP-001, done).
 - Parser fuzzing does not use the `google/clusterfuzzlite` actions: they pull `clusterfuzzlite-*:v1` by a moving tag. `scripts/run-fuzzers.sh` builds `.clusterfuzzlite/Dockerfile` (digest-pinned builder, about 3 GB) and runs `compile` and the targets in one container. Scorecard Fuzzing only needs `.clusterfuzzlite/Dockerfile`; it does not detect Atheris or Hypothesis by themselves. A new target needs an entry in `scripts/cflite-build.sh`, seeds in `scripts/fuzz/corpus/<target>/`, a `.dict`, and the target name in `scripts/tests/test_parser_fuzz_targets.py`. The script a target loads is PyInstaller data, so its imports are listed as `--hidden-import` there.
 - After each release, the post-release PR moves the README image pin and the `maestro_image` default of `android-emulator.yml` to the new index digest together (CI-062). `scripts/tests/test_maestro_pins.py` fails when they differ. The default can only name an image that is already published, so a release ships the previous release's image as its default.
@@ -179,4 +187,4 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2026-12-23 (release 1.16.0; README, the android-emulator maestro_image default and scripts/run-maestro.sh pin the 1.16.0 image).*
+*Last updated: 2027-01-02 (audit wave 22, unreleased).*
