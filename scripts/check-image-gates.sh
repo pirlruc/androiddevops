@@ -47,7 +47,7 @@ bash "${CDO}/scripts/check-container-local.sh" \
 	--size-class ci_toolchain --skip-scan
 
 echo "==> dockle"
-sh "${CDO}/scripts/dockle-image.sh" "${IMAGE}"
+DOCKLE_REPORT="${work}/dockle.json" sh "${CDO}/scripts/dockle-image.sh" "${IMAGE}"
 
 echo "==> trivy and grype (os,library; fail level from the thresholds)"
 sev="$(bash "${CDO}/scripts/read-thresholds.sh" vuln_fail_on_severity "${ROOT}/docs/guardrails/docker/profile.thresholds.yml")"
