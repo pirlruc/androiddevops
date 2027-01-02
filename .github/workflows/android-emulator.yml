@@ -3,6 +3,10 @@
 name: Android emulator (reusable)
 
 on:
+  # CI-034: CodeQL reads a workflow whose only trigger is workflow_call as
+  # reachable from any event, and then flags its checkout refs. A dispatched run
+  # has no inputs and fails before it uses one.
+  workflow_dispatch:
   workflow_call:
     inputs:
       concurrency_suffix:
@@ -54,6 +58,13 @@ on:
         required: false
         type: string
         default: "1"
+      gpu_mode:
+        description: >-
+          Emulator -gpu mode: swiftshader_indirect, swangle or auto. Use
+          swangle for a scene that needs OpenGL ES 3.
+        required: false
+        type: string
+        default: swiftshader_indirect
       maestro_flows:
         description: Relative directory of Maestro flows. Empty skips Maestro. Use this on a schedule, not on every pull request.
         required: false
@@ -64,9 +75,24 @@ on:
         required: false
         type: string
         default: ghcr.io/pirlruc/android-maestro@sha256:83d6d375e30a60a3a9227c068ab7250023f51773cbb6e08cb895c46ffb8308c8
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+      validate_wrapper:
+        description: Run gradle/actions/wrapper-validation before Gradle
+        required: false
+        type: boolean
+        default: true
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private
+        required: false
+      packages_token:
+        description: >-
+          packages:read on the private android-maestro image. Empty uses
+          github.token, which needs access granted on the package.
         required: false
 
 permissions: {}
@@ -78,10 +104,11 @@ concurrency:
 
 jobs:
   connected:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 60
     permissions:
       contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,8 +145,16 @@ jobs:
         env:
           BOOT: ${{ inputs.boot_timeout_seconds }}
           RETRY: ${{ inputs.retry_count }}
+          GPU_MODE: ${{ inputs.gpu_mode }}
         run: |
           set -euo pipefail
+          case "${GPU_MODE}" in
+            swiftshader_indirect | swangle | auto) ;;
+            *)
+              echo "::error::gpu_mode must be swiftshader_indirect, swangle or auto"
+              exit 1
+              ;;
+          esac
           if [[ ! "${BOOT}" =~ ^[0-9]+$ ]]; then
             echo "::error::boot_timeout_seconds must be digits"
             exit 1
@@ -140,11 +175,34 @@ jobs:
             sudo chmod 666 /dev/kvm
           fi
 
+      # KT-BUILD-003: the wrapper jar of the caller runs in this job.
+      - name: Gradle wrapper validation
+        if: inputs.validate_wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ inputs.java_version }}
-          cache: gradle
+
+      # CI-017: the cache of setup-java is keyed on the build files only, so
+      # sibling jobs of one caller would restore each other's partial cache.
+      - name: Name this call's Gradle cache
+        id: gradle_cache
+        env:
+          CALL: >-
+            ${{ github.workflow }}/${{ github.job }}/${{ inputs.concurrency_suffix }}/${{ inputs.script }}/${{ inputs.api_level }}
+        run: |
+          set -euo pipefail
+          printf 'id=%s\n' "$(printf '%s' "${CALL}" | sha256sum | cut -c1-16)" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
@@ -167,6 +225,20 @@ jobs:
           umask 077
           printf '%s\n' "${PRE}" > "${RUNNER_TEMP}/pre-emulator.sh"
 
+      # The Maestro image is a private package. The login stays in a folder of
+      # this run, which the last step removes.
+      - name: Log in to GHCR for the Maestro image
+        if: inputs.maestro_flows != ''
+        env:
+          REGISTRY_TOKEN: ${{ secrets.packages_token || github.token }}
+          REGISTRY_USER: ${{ github.actor }}
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-login
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "${DOCKER_CONFIG}"
+          printf '%s' "${REGISTRY_TOKEN}" | docker login ghcr.io --username "${REGISTRY_USER}" --password-stdin
+
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         id: emulator
         continue-on-error: true
@@ -175,10 +247,12 @@ jobs:
           CALLER_SCRIPT: ${{ inputs.script }}
           MAESTRO_FLOWS: ${{ inputs.maestro_flows }}
           MAESTRO_IMAGE: ${{ inputs.maestro_image }}
+          DOCKER_CONFIG: ${{ inputs.maestro_flows != '' && format('{0}/docker-login', runner.temp) || '' }}
         with:
           api-level: ${{ inputs.api_level }}
           target: ${{ inputs.target }}
           arch: ${{ inputs.arch }}
+          emulator-options: -no-window -gpu ${{ inputs.gpu_mode }} -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-boot-timeout: ${{ inputs.boot_timeout_seconds }}
@@ -194,15 +268,32 @@ jobs:
           CALLER_SCRIPT: ${{ inputs.script }}
           MAESTRO_FLOWS: ${{ inputs.maestro_flows }}
           MAESTRO_IMAGE: ${{ inputs.maestro_image }}
+          DOCKER_CONFIG: ${{ inputs.maestro_flows != '' && format('{0}/docker-login', runner.temp) || '' }}
         with:
           api-level: ${{ inputs.api_level }}
           target: ${{ inputs.target }}
           arch: ${{ inputs.arch }}
+          emulator-options: -no-window -gpu ${{ inputs.gpu_mode }} -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-boot-timeout: ${{ inputs.boot_timeout_seconds }}
           pre-emulator-launch-script: ${{ inputs.pre_emulator_script != '' && format('bash {0}/pre-emulator.sh', runner.temp) || '' }}
           script: bash .androiddevops/scripts/emulator-run.sh
+
+      - name: Keep the test reports of a failed run
+        if: failure() || steps.emulator.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-test-reports${{ inputs.concurrency_suffix != '' && format('-{0}', inputs.concurrency_suffix) || '' }}
+          path: |
+            **/build/reports/androidTests/**
+            **/build/outputs/androidTest-results/**
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Remove the registry login
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/docker-login"
 
       - name: Fail when the emulator did not pass
         if: >-

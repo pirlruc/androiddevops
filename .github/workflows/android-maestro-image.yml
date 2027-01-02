@@ -19,8 +19,8 @@ concurrency:
   # Only a pull request run is safe to cancel. The others can publish.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+# CI-025: default deny. Each job names what it needs.
+permissions: {}
 
 jobs:
   lint:

@@ -72,10 +72,15 @@ jobs:
     with:
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       shell_scripts: scripts/*.sh
+      # scripts/lint-doc-links.py is left out: github-scaffold builds it, and
+      # the repository does not edit it.
       ruff_paths: >-
-        scripts/gradle-to-cyclonedx.py scripts/fail-on-sarif-severity.py
-        scripts/check-cyclonedx-licenses.py scripts/fuzz
-        scripts/validate-yaml.py scripts/lint-doc-links.py scripts/check-mobsfscan-engine.py scripts/tests
+        scripts/check-android-guardrails.py scripts/check-cyclonedx-licenses.py
+        scripts/check-device-results.py scripts/check-kotlin-guardrails.py
+        scripts/check-mobsfscan-engine.py scripts/check-release.py
+        scripts/fail-on-sarif-severity.py scripts/gradle-to-cyclonedx.py
+        scripts/pom_licenses.py scripts/safe_xml.py scripts/validate-yaml.py
+        scripts/fuzz scripts/tests
       yaml_files: >-
         docs/issues.yml docs/guardrail-deviations.yml docs/issues-sync-targets.yml
         .github/dependabot.yml
@@ -158,7 +163,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.0"

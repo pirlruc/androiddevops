@@ -134,11 +134,13 @@ cases:
         pass:
           pre_command: cp -R android-app/. .
           allow_unsigned: true
+          allow_untagged: true
           artifact_name: harness-release-pass
           concurrency_suffix: default-pass
         fail:
           pre_command: cp -R android-app/. . && echo x >> gradle/wrapper/gradle-wrapper.jar
           allow_unsigned: true
+          allow_untagged: true
           artifact_name: harness-release-fail
           concurrency_suffix: default-fail
       unsigned:
@@ -147,10 +149,12 @@ cases:
           pre_command: cp -R android-app/. .
           allow_unsigned: true
           sbom: false
+          allow_untagged: true
           artifact_name: harness-unsigned-pass
           concurrency_suffix: unsigned-pass
         fail:
           pre_command: cp -R android-app/. .
           sbom: false
+          allow_untagged: true
           artifact_name: harness-unsigned-fail
           concurrency_suffix: unsigned-fail

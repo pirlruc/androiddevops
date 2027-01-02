@@ -41,13 +41,17 @@ mobsfscan = [
 ]
 test = [
     { name = "pytest" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
 
 [package.metadata.requires-dev]
 mobsfscan = [{ name = "mobsfscan", specifier = "==1.2.0" }]
-test = [{ name = "pytest", specifier = "==9.2.0" }]
+test = [
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pyyaml", specifier = "==6.0.3" },
+]
 
 [[package]]
 name = "annotated-types"

@@ -3,6 +3,10 @@
 name: Android APK SBOM (reusable)
 
 on:
+  # CI-034: CodeQL reads a workflow whose only trigger is workflow_call as
+  # reachable from any event, and then flags its checkout refs. A dispatched run
+  # has no inputs and fails before it uses one.
+  workflow_dispatch:
   workflow_call:
     inputs:
       concurrency_suffix:
@@ -49,6 +53,18 @@ on:
         required: false
         type: string
         default: ""
+      license_gate_exclude:
+        description: >-
+          Reviewed components the licence gate skips, as name or group:name,
+          separated by commas.
+        required: false
+        type: string
+        default: ""
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       checkout_token:
         description: contents:read on androiddevops when that repo is private
@@ -65,7 +81,7 @@ concurrency:
 
 jobs:
   sbom:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 40
     permissions:
       contents: read
@@ -138,7 +154,25 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ inputs.java_version }}
-          cache: gradle
+
+      # CI-017: the cache of setup-java is keyed on the build files only, so
+      # sibling jobs of one caller would restore each other's partial cache.
+      - name: Name this call's Gradle cache
+        id: gradle_cache
+        env:
+          CALL: >-
+            ${{ github.workflow }}/${{ github.job }}/${{ inputs.concurrency_suffix }}/${{ inputs.assemble_task }}/${{ inputs.gradle_configuration }}
+        run: |
+          set -euo pipefail
+          printf 'id=%s\n' "$(printf '%s' "${CALL}" | sha256sum | cut -c1-16)" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java_version }}-${{ steps.gradle_cache.outputs.id }}-
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
@@ -154,6 +188,7 @@ jobs:
           APK_PATH: ${{ inputs.apk_path }}
           GRADLE_CONFIGURATION: ${{ inputs.gradle_configuration }}
           DEPENDENCIES_TASK: ${{ inputs.dependencies_task }}
+          LICENSE_GATE_EXCLUDE: ${{ inputs.license_gate_exclude }}
           COMMONDEVOPS_SCRIPTS: ${{ github.workspace }}/.commondevops/scripts
         run: |
           set -euo pipefail
