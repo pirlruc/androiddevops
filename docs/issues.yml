@@ -1248,3 +1248,97 @@ milestones:
               - A local CodeQL run with a caller of android-release-apk and android-apk-sbom reports
                 neither file
               - The runner minutes of the self-test are in the issue
+      - id: AND-EMUREPORT-001
+        status: open
+        title: Name the failing test and let the caller set the graphics mode of the emulator
+        overview:
+          problem: '`android-emulator.yml` has two gaps. When a device test fails, the log says only
+            that there were failing tests, and the HTML report stays on the runner, so the caller
+            has to repeat the run on a machine of their own to learn which test it was. And the emulator
+            starts with `-gpu swiftshader_indirect`, whose OpenGL layer cannot link the shaders of
+            a game engine: the scene stays blank, although the app is right.'
+          goal: A failed run says which test failed and why, and a scene that needs OpenGL is drawn.
+        decision: In the context of device tests on runners without a GPU, facing failures that the
+          log does not explain and scenes that the emulator cannot draw, we decided to print the failed
+          tests from the result files and to let the caller choose the graphics mode, to achieve a
+          run that can be read and trusted, accepting one more input and a longer log.
+        acceptance_criteria:
+          - A failed device test appears in the job log with its name and its message
+          - The report of the failed tests can be read after the job without a second run, within
+            the retention of CI-041
+          - The caller can set the `-gpu` mode, and `swangle` is measured as the default
+        guardrail_refs:
+          - CI-041
+          - KT-TEST-002
+        tasks:
+          - id: AND-EMUREPORT-001-T1
+            status: open
+            title: Print the failed tests and add an input for the graphics mode
+            instructions:
+              files:
+                - .github/workflows/android-emulator.yml
+                - scripts/emulator-run.sh
+                - docs/workflows.md
+            verification:
+              - A fixture test that fails on purpose is named in the log
+              - The boot time and the test time in both modes are in the pull request
+      - id: AND-GODOT-001
+        status: open
+        title: Decide whether a headless Godot check becomes a shared workflow
+        overview:
+          problem: An app that embeds Godot scenes has code that no Kotlin check reads. A scene that
+            no longer loads shows up on a device at the earliest. One app already runs its scenes
+            headless with its own script.
+          goal: It is decided whether the check is shared, and on what terms.
+        decision: In the context of apps that embed Godot scenes, facing scripts that only a device
+          exercises, we decided to weigh a shared headless check against one script in one app, to
+          achieve the same check for the next such app, accepting that one caller alone may not justify
+          a workflow.
+        acceptance_criteria:
+          - The number of repositories with a `project.godot` is recorded
+          - The decision and its reason are recorded
+          - If added, the engine is pinned by version and checksum
+        guardrail_refs:
+          - CI-018
+        tasks:
+          - id: AND-GODOT-001-T1
+            status: open
+            title: Compare the existing script with a shared workflow
+            instructions:
+              files:
+                - .github/workflows/
+                - docs/workflows.md
+            verification:
+              - The decision is in the Epic
+              - If added, a scene with a script error fails the job
+      - id: AND-IDESYNC-001
+        status: open
+        title: Offer a check that a project loads the way an IDE loads it
+        overview:
+          problem: '`android-gradle-ci.yml` calls `./gradlew`. A project can pass there and still
+            not open in Android Studio, because an IDE loads the build through the Gradle Tooling
+            API and never runs the wrapper script. Settings that live in the wrapper script are then
+            missing.'
+          goal: A caller can turn on a step that loads the build through the Tooling API and fails
+            when the IDE would fail.
+        decision: In the context of Android projects that people open in an IDE, facing builds that
+          pass on the command line only, we decided to weigh an opt-in Tooling API sync in the shared
+          Gradle workflow, to achieve an early failure, accepting a longer job for the callers that
+          turn it on.
+        acceptance_criteria:
+          - The decision to add the step, or not, is recorded with the measured time
+          - If added, the input is off by default, so no caller changes
+          - A fixture whose settings live only in its wrapper script fails the step
+        guardrail_refs:
+          - KT-BUILD-006
+        tasks:
+          - id: AND-IDESYNC-001-T1
+            status: open
+            title: Measure a Tooling API sync and add it as an option
+            instructions:
+              files:
+                - .github/workflows/android-gradle-ci.yml
+                - docs/workflows.md
+            verification:
+              - The step passes for the normal fixture and fails for the fixture above
+              - The job time with and without the step is in the pull request
