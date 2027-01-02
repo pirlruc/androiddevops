@@ -18,6 +18,12 @@ on:
 
 permissions: {}
 
+# Never cancelled: Scorecard and the wrapper-run job of devops-ci read the run of
+# a commit (CI-002).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validate:
     name: Gradle wrapper validation

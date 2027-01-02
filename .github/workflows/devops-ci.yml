@@ -68,9 +68,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       shell_scripts: scripts/*.sh
       ruff_paths: >-
         scripts/check-android-guardrails.py scripts/check-cyclonedx-licenses.py
@@ -90,19 +90,24 @@ jobs:
       check_workflow_jobs: true
       check_vendored_copies: true
       pinned_link_lint: true
+      # Ignore review dates, cooldowns and git registries (SC-DEP-001, SC-DEP-003,
+      # SC-DEP-005, SC-DEP-006).
+      run_dependabot_policy: true
       # A pin that stays behind the newest release for 14 days fails (CI-070).
       nested_pin_repos: pirlruc/commondevops pirlruc/containerdevops
       nested_pin_max_days: 14
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+      # The doc lint and the vendored copies check read github-scaffold.
+      scaffold_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       # The checker of the pin judges the pull request, not the copy in it (CI-034).
       pinned_script: true
 
@@ -111,10 +116,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       blocking: true
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -124,10 +129,10 @@ jobs:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       vendored_dir: scripts
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -136,7 +141,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       languages: python,actions
 
@@ -147,7 +152,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       image_paths: docker/
 
@@ -262,6 +267,6 @@ jobs:
       - wrappers
       - fuzz
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       results: ${{ toJSON(needs) }}

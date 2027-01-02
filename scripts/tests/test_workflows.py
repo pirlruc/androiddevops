@@ -200,3 +200,23 @@ def test_python_default_is_the_org_version() -> None:
     assert (
         _on(document)["workflow_call"]["inputs"]["python_version"]["default"] == "3.13"
     )
+
+
+def test_emulator_report_name_holds_no_slash(tmp_path: Path) -> None:
+    """A suffix that is a path still gives a valid artifact name (CI-058)."""
+    steps = dict(REUSABLES)["android-emulator.yml"]["jobs"]["connected"]["steps"]
+    script = next(s["run"] for s in steps if s.get("name") == "Name the test reports")
+    output = tmp_path / "output"
+    for suffix, name in (("", ""), ("app/debug", "-app-debug")):
+        output.write_text("", encoding="utf-8")
+        env = {"PATH": "/usr/bin:/bin", "GITHUB_OUTPUT": str(output), "SUFFIX": suffix}
+        subprocess.run(["bash", "-c", script], env=env, check=True)
+        written = output.read_text(encoding="utf-8")
+        assert written == f"artifact=emulator-test-reports{name}\n"
+
+
+def test_release_apk_without_a_tag_input_builds_the_run_commit() -> None:
+    """An empty release_tag names the tag of a tag run, else github.sha (CI-034)."""
+    steps = dict(REUSABLES)["android-release-apk.yml"]["jobs"]["release-apk"]["steps"]
+    ref = steps[0]["with"]["ref"]
+    assert ref.endswith("|| github.ref_type == 'tag' && github.ref || github.sha }}")

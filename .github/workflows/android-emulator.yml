@@ -280,11 +280,23 @@ jobs:
           pre-emulator-launch-script: ${{ inputs.pre_emulator_script != '' && format('bash {0}/pre-emulator.sh', runner.temp) || '' }}
           script: bash .androiddevops/scripts/emulator-run.sh
 
+      # An artifact name cannot hold a slash, and a suffix can be a path (CI-058).
+      - name: Name the test reports
+        id: names
+        if: failure() || steps.emulator.outcome == 'failure'
+        working-directory: ${{ github.workspace }}
+        env:
+          SUFFIX: ${{ inputs.concurrency_suffix }}
+        run: |
+          set -euo pipefail
+          suffix="$(printf '%s' "${SUFFIX}" | tr -c 'A-Za-z0-9._-' '-')"
+          echo "artifact=emulator-test-reports${suffix:+-${suffix}}" >> "${GITHUB_OUTPUT}"
+
       - name: Keep the test reports of a failed run
         if: failure() || steps.emulator.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: emulator-test-reports${{ inputs.concurrency_suffix != '' && format('-{0}', inputs.concurrency_suffix) || '' }}
+          name: ${{ steps.names.outputs.artifact }}
           path: |
             **/build/reports/androidTests/**
             **/build/outputs/androidTest-results/**

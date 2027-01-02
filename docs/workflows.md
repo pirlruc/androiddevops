@@ -227,7 +227,7 @@ or debug-signed APK fails, whatever its file name is. `scripts/assemble-release.
 and `scripts/verify-release-apk.sh` do this. Gradle dependency cache is off on this job.
 
 Pass that artifact name to
-[common-release](https://github.com/pirlruc/commondevops/blob/v6.33.0/.github/workflows/common-release.yml)
+[common-release](https://github.com/pirlruc/commondevops/blob/v6.36.1/.github/workflows/common-release.yml)
 `release_artifact` from a later job in the same run. common-release writes the
 `.sha256` files. The caller job cannot set `environment` on this workflow; the
 `environment` input is what selects it.
@@ -244,7 +244,7 @@ when a GitHub Release is published.
 
 The release event publishes without that input. Docker Hub is skipped.
 `containerdevops` is pinned at tag 6.27.0 (`ddad4e9`) and the release digest
-job at commondevops v6.33.0 (`f7932e7`). The image is linux/amd64. The scan
+job at commondevops v6.36.1 (`2773fc5`). The image is linux/amd64. The scan
 job is blocking and reads `docker/android-maestro/.trivyignore.yaml`.
 `publish` needs `build` and `scan`, so a failed lint or scan publishes
 nothing. The build, scan, and publish jobs skip a Dependabot or fork pull

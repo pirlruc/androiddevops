@@ -151,7 +151,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || '' }}
+          ref: ${{ inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || github.ref_type == 'tag' && github.ref || github.sha }}
           persist-credentials: false
 
       - name: Require scripts_ref to be the uses pin
@@ -260,7 +260,7 @@ jobs:
         if: inputs.sbom
         with:
           repository: pirlruc/commondevops
-          ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+          ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
           path: .commondevops

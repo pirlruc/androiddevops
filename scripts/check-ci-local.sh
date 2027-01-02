@@ -30,6 +30,8 @@ fi
 # GS-DEPPATH-001: a Dependabot entry that finds no manifest fails without a pull request.
 if [[ -f .github/scaffold/scripts/check-dependabot-from.py ]]; then
 	python3 .github/scaffold/scripts/check-dependabot-from.py .
+	# The second half of run_dependabot_policy in ops-repo-ci (SC-DEP-005).
+	uv run --with pyyaml python .github/scaffold/scripts/dependabot_registries.py .
 fi
 
 # SC-DEP-004 thresholds: vendored packs equal the pinned guardrails.
@@ -66,7 +68,7 @@ else
 	rm -f "${shfmt_bin}"
 fi
 # The paths and the ruff version of the commondevops doc-verify job.
-uvx ruff@0.17.5 check scripts/check-*.py scripts/fail-on-sarif-severity.py \
+uvx ruff@0.17.8 check scripts/check-*.py scripts/fail-on-sarif-severity.py \
 	scripts/gradle-to-cyclonedx.py scripts/pom_licenses.py scripts/safe_xml.py \
 	scripts/validate-yaml.py scripts/lint-doc-links.py scripts/fuzz scripts/tests
 if command -v zizmor >/dev/null 2>&1; then
