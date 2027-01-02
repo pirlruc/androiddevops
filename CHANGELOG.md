@@ -28,10 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each reusable workflow declares `workflow_dispatch`, so CodeQL reports no untrusted checkout, and the CI-067 deviation is removed (CI-034, AND-SELFCALL-001). A dispatched run has no inputs and fails.
 - The Gradle cache is keyed per workflow, job, `concurrency_suffix` and task (CI-017). The first run after the update starts with an empty cache.
 - `android-mobsf.yml` defaults to Python 3.13 (PY-RUN-003).
+- Pins commondevops v6.36.1. The self-CI runs the Dependabot policy check, passes `scaffold_token`, and uses ruff 0.17.8 and ci-lint 6.36.0 in local CI (SC-DEP-006).
+- The self-CI and the weekly security run send their scan reports, and the rescans of the published image, to DefectDojo while the repository variable `DEFECTDOJO_URL` is set. No artifact of a caller or fixture build is sent (CI-071).
+- A newer push to `main` no longer cancels a running self-CI, so an upload is not cut off (CI-002).
 - guardrails 1.25.3 and github-scaffold 1.25.4. The vendored suppression checker is removed: CI and local CI run the checker of the commondevops pin.
 
 ### Fixed
 
+- `android-emulator.yml` failed to upload the test reports when `concurrency_suffix` held a slash. The artifact name now replaces such characters with `-` (CI-058).
+- `android-release-apk.yml` checks out `github.sha` on a run without a tag and without `release_tag` (CI-034).
 - The licence gate passed every APK: the bill carried no licence. Licences now come from the POM files, and a bill with no component fails (SC-LIC-001).
 - `android-emulator.yml` could not pull the private Maestro image, and mounted an empty folder when `ANDROID_HOME` had no `platform-tools`.
 - The `android-maestro` build pins `curl` 8.5.0-2ubuntu10.18; Ubuntu no longer serves 10.17.

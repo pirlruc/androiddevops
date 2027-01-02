@@ -15,9 +15,10 @@
 | guardrails | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` |
 | github-scaffold | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408`. `.github/scaffold-archetype` is `infra`. |
 | methodologies | citations at **1.19.0**; `scripts/lint-doc-links.py` is the copy github-scaffold builds |
-| commondevops | v6.33.0 `f7932e71ccde0323e83423dc58a2633d8d1a6341`. No copy of it is vendored: `pinned_script` runs its suppression checker |
+| commondevops | v6.36.1 `2773fc57e3d6676584008f00a633f1a1950cedda`. No copy of it is vendored: `pinned_script` runs its suppression checker |
 | containerdevops | tag **6.27.0** → `ddad4e921bbc52089d9b18ca6f1886cf6a3065ef` |
-| ci-lint (local Docker fallback and ops-repo-ci default) | `6.22.0` `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` |
+| ci-lint (local Docker fallback and ops-repo-ci default) | `6.36.0` `sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4` |
+| ruff (local CI; CI takes it from ci-lint) | `0.17.8` |
 | osv-scanner | `2.6.0` `sha256:ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108` |
 
 ## Delivery status
@@ -32,6 +33,7 @@
 | AND-WRAPVAL-001 caller wrapper validation | done. Both workflows validate the wrapper before the first Gradle call; `validate_wrapper: false` turns it off. |
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
 | AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
+| AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets |
 | AND-NJORD-001 other owner | open: T1 licence, done by someone else |
 | AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
@@ -73,12 +75,20 @@ ignore-horizon, schedule-liveness, workflow-policy, workflow-jobs, nested-pin
 and link checks, skipped for Dependabot), `suppressions`, `scaffold`,
 `threshold-drift` (scripts/android and kotlin thresholds against the pinned
 guardrails), `codeql` (python, actions), `image-guard` (`docker/`), `tests`
-(`uv lock --check`, then pytest from the `test` group of `scripts/uv.lock`) and `required`
-(`common-required-jobs`, needs every other job). The default-branch ruleset
+(`uv lock --check`, then pytest from the `test` group of `scripts/uv.lock`),
+`upload-scans` (not on a pull request) and `required`
+(`common-required-jobs`, needs every other job). `ops` also runs the Dependabot
+policy check and takes `scaffold_token` (the `GUARDRAILS_READ_TOKEN` secret). The default-branch ruleset
 still requires `pins` and `scaffold / verify`. Switching it to `required` is a
 maintainer action. `check_rescan_parity` stays off: the checker only reads
 builds that call `container-image-pipeline.yml`, and this repo builds with the
 separate containerdevops jobs, so it would compare nothing and fail (CI-035).
+
+`upload-scans` (CI-071) is in `devops-ci.yml` (default pattern
+`common-*-results*`) and in `security.yml` (also the two `published-*`
+rescans). `scripts/tests/test_scan_upload.py` fails when a pattern takes an
+artifact of a caller build, which in the harness is a fixture app with planted
+faults. Name a new rescan in the pattern of `security.yml`.
 
 `security.yml` (weekly) runs the commondevops orchestrator with a blocking
 Trivy rescan and an advisory posture rescan of the newest released
@@ -140,7 +150,7 @@ Do not call it from `devops-ci.yml`: zizmor 1.32 flags a local
 `./` call (self-repository), and actionlint 1.7.12 rejects `$/`.
 
 `scripts/check-lint-parity.sh` (called by `check-ci-local.sh`) fetches the commondevops
-v6.33.0 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
+v6.36.1 scripts into `~/.cache/androiddevops-lint-parity`, installs the pinned
 shellcheck 0.12.0 there, and runs shellcheck, actionlint and semgrep (`--error
 --config auto`, the hash lock of that pin) the way the docs, infra-lint and
 secrets-sast jobs do. Keep its `CDO_SHA` equal to the pin in `devops-ci.yml`.
@@ -150,7 +160,7 @@ file in the tree that semgrep reports on purpose: write it from the harness
 
 Caller harness: `fixtures/harness/cases.yml` plus `fixtures/gradle-app` and
 `fixtures/android-app`.
-Run `caller_harness.py push` from commondevops v6.33.0 with
+Run `caller_harness.py push` from commondevops v6.36.1 with
 `--source pirlruc/androiddevops --root . --repository pirlruc/containerdevops`.
 The second repository needs read access to this one.
 
@@ -187,4 +197,11 @@ attestation from containerdevops `container-publish.yml` for `refs/tags/1.16.0`
 verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 `read:packages`.
 
-*Last updated: 2027-01-02 (audit wave 22, unreleased).*
+## Next work
+
+- Owner: choose the PIE810 answer for `scripts/lint-doc-links.py` (see the pitfall); the ruff job stays red until then.
+- Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
+- From 2027-01-08: take Dependabot #152 (SC-DEP-006).
+- Move the containerdevops pin when 6.28.0 is released.
+
+*Last updated: 2027-01-02 (audit wave 22 and the v6.36.1 pins, unreleased).*

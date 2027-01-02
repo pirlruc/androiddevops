@@ -1569,3 +1569,65 @@ milestones:
                 - .github/workflows/
             verification:
               - 'grep github.repository .github/workflows'
+
+      - id: AND-PIN-002
+        status: open
+        title: Pin commondevops v6.36.1 and send the scan reports
+        overview:
+          problem: >-
+            The callers pin commondevops v6.33.0, which runs no Dependabot policy
+            check, and no scan report of this repository reaches the findings
+            server.
+          goal: >-
+            Every commondevops pin is v6.36.1, and the scans of a default-branch
+            run reach the findings server once its address is set.
+        decision: >-
+          In the context of a repository that calls shared workflows, facing
+          gates that only a newer commondevops release has, we decided to move
+          every pin to v6.36.1 and to add its scan upload, to achieve the same
+          checks as the other ops repositories, accepting that no report is sent
+          until the owner sets the server address.
+        acceptance_criteria:
+          - Every commondevops pin names v6.36.1
+          - No artifact built from a fixture app matches an upload pattern
+          - The required job needs every other job
+        guardrail_refs:
+          - CI-018
+          - CI-044
+          - CI-071
+        tasks:
+          - id: AND-PIN-002-T1
+            status: done
+            title: 'Move the commondevops pins and fix what the new checks find'
+            instructions:
+              files:
+                - .github/workflows/
+                - scripts/check-lint-parity.sh
+            verification:
+              - 'bash scripts/check-ci-local.sh'
+            guardrail_refs:
+              - CI-018
+              - CI-034
+              - CI-058
+          - id: AND-PIN-002-T2
+            status: done
+            title: 'Send the scan reports of the repository to DefectDojo'
+            instructions:
+              files:
+                - .github/workflows/devops-ci.yml
+                - .github/workflows/security.yml
+                - scripts/tests/test_scan_upload.py
+            verification:
+              - 'uv run --project scripts --only-group test python -m pytest scripts/tests/test_scan_upload.py'
+            guardrail_refs:
+              - CI-071
+          - id: AND-PIN-002-T3
+            status: open
+            title: 'Set the findings server address and see one upload'
+            instructions:
+              files:
+                - .github/workflows/security.yml
+            verification:
+              - 'With the variable DEFECTDOJO_URL and the CF_ACCESS secrets set, the upload-scans job of a main run lists the uploaded reports'
+            guardrail_refs:
+              - CI-071
