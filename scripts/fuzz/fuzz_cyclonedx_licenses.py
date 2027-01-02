@@ -36,12 +36,13 @@ def test_one_input(data: bytes) -> None:
         document = gate.load_bom(data)
         visited = list(gate.components(document))
         hits = gate.denied_hits(document, DENIED, set())
+        gate.unlicensed(document, set())
         walked = _breadth_first(document)
         expected = [
             license_id
             for component in walked
             for license_id in gate.license_ids(component)
-            if any(item in license_id.lower() for item in DENIED)
+            if gate.is_denied(license_id, DENIED)
         ]
     except gate.InvalidBom:
         return
