@@ -31,7 +31,10 @@ if [[ -n ${expected} ]]; then
 			printf '%s\n' "${report}" >&2
 			exit 1
 		fi
-		if ! grep -qiE "certificate SHA-256 digest: ${expected}\$" <<<"${report}"; then
+		# Each signer line, of every scheme and rotation entry. The source stamp
+		# is not a signer of the APK.
+		digests="$(sed -n '/^Source Stamp/!s/^.*Signer.*certificate SHA-256 digest: *//p' <<<"${report}" | tr 'A-F' 'a-f' | sort -u)"
+		if [[ ${digests} != "${expected,,}" ]]; then
 			echo "::error::${apk} is not signed with the release key" >&2
 			exit 1
 		fi

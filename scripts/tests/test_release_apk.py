@@ -23,12 +23,14 @@ SIGNING = {
 
 
 def _tool(path: Path, body: str) -> None:
+    """Tool."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"#!/usr/bin/env bash\n{body}\n", encoding="utf-8")
     path.chmod(0o755)
 
 
 def _run(cwd: Path, script: str, *args: str, **env: str) -> subprocess.CompletedProcess:
+    """Run."""
     return subprocess.run(
         ["bash", str(SCRIPTS / script), *args],
         cwd=cwd,
@@ -54,6 +56,7 @@ def _project(tmp_path: Path) -> Path:
 
 
 def _assemble(project: Path, **env: str) -> subprocess.CompletedProcess:
+    """Assemble."""
     return _run(
         project,
         "assemble-release.sh",
@@ -118,6 +121,7 @@ def test_unsigned_build_names_no_certificate(project: Path) -> None:
 def _verify(
     tmp_path: Path, signer: str | None, *args: str
 ) -> subprocess.CompletedProcess:
+    """Verify."""
     if signer is not None:
         _tool(tmp_path / "sdk/build-tools/36.0.0/apksigner", signer)
     return _run(
@@ -130,6 +134,7 @@ def _verify(
 
 
 def _digest_line(digest: str) -> str:
+    """Digest line."""
     return f"echo 'Signer #1 certificate SHA-256 digest: {digest}'"
 
 
@@ -158,6 +163,58 @@ def test_wrong_signature_fails(
     result = _verify(tmp_path, signer, DIGEST)
     assert result.returncode == 1
     assert message in result.stderr
+
+
+@pytest.mark.parametrize(
+    "second", ["0" * 64, None], ids=["another-signer", "same-signer"]
+)
+def test_every_signer_is_the_release_key(tmp_path: Path, second: str | None) -> None:
+    """One matching line does not pass an APK with a second certificate."""
+    (tmp_path / "apk").mkdir()
+    (tmp_path / "apk/app-release.apk").touch()
+    other = second or DIGEST
+    signer = (
+        f"{_digest_line(DIGEST)}\necho 'Signer #2 certificate SHA-256 digest: {other}'"
+    )
+    assert _verify(tmp_path, signer, DIGEST).returncode == (1 if second else 0)
+
+
+@pytest.mark.parametrize(
+    ("stamp", "status"),
+    [("0" * 64, 0), (None, 0)],
+    ids=["source-stamp", "plain"],
+)
+def test_build_tools_37_lines_are_read(tmp_path: Path, stamp, status: int) -> None:
+    """apksigner 37 writes `V2 Signer:`; the source stamp is not a signer."""
+    (tmp_path / "apk").mkdir()
+    (tmp_path / "apk/app-release.apk").touch()
+    signer = f"echo 'V2 Signer: certificate SHA-256 digest: {DIGEST}'"
+    if stamp:
+        signer += f"\necho 'Source Stamp Signer certificate SHA-256 digest: {stamp}'"
+    assert _verify(tmp_path, signer, DIGEST).returncode == status
+
+
+def test_a_password_with_leading_space_fails(project: Path) -> None:
+    """Java properties strip the space, so the password would change."""
+    result = _assemble(project, **{**SIGNING, "KEY_PASSWORD": " key"})
+    assert result.returncode == 1
+    assert not (project / "seen.properties").exists()
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_secrets_are_never_in_a_readable_file(project: Path, existing: bool) -> None:
+    """The properties file with the passwords is 0600 while Gradle reads it."""
+    props = project / "gradle.properties"
+    if existing:
+        props.write_text("a=1\n", encoding="utf-8")
+        props.chmod(0o644)
+    _tool(project / "gradlew", "stat -c %a gradle.properties > mode")
+    assert _assemble(project, **SIGNING).returncode == 0
+    assert (project / "mode").read_text() == "600\n"
+    if existing:
+        assert oct(props.stat().st_mode & 0o777) == "0o644"
+    else:
+        assert not props.exists()
 
 
 @pytest.mark.parametrize("create", [True, False])
