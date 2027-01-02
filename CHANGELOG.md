@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ruff.toml` ignores PIE810 in the scaffold-built `scripts/lint-doc-links.py` only, under the CI-067 deviation, review 2027-01-16 (AND-SCAFFOLDLINT-001).
 - README and the `maestro_image` default of `android-emulator.yml` pin the 1.16.0 `android-maestro` index digest (CI-062).
 - Each reusable workflow declares `workflow_dispatch`, so CodeQL reports no untrusted checkout, and the CI-067 deviation is removed (CI-034, AND-SELFCALL-001). A dispatched run has no inputs and fails.
 - The Gradle cache is keyed per workflow, job, `concurrency_suffix` and task (CI-017). The first run after the update starts with an empty cache.

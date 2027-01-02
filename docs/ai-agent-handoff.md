@@ -102,7 +102,7 @@ from the 2.14.0 sources is released.
 - dive and the scanners read `DOCKER_HOST`, not the docker context. `check-image-gates.sh` sets it from the current context, so `DOCKER_CONTEXT=default` builds and scans on one daemon.
 - apksigner 37 prints `V2 Signer: certificate SHA-256 digest:`, and 36 prints `Signer #1 certificate ...`. `verify-release-apk.sh` reads both.
 - `check-dependabot-from.py` of scaffold 1.25.4 rejects the bare `gcr.io` host, which the update service allows. `.clusterfuzzlite/Dockerfile` names the same image by `us-docker.pkg.dev/oss-fuzz-base/gcr.io/` until the scaffold is fixed.
-- ruff 0.17 reports PIE810 in `scripts/lint-doc-links.py`, which github-scaffold 1.25.4 builds and the repository does not edit. The lint fails until the owner chooses an exclusion with a deviation or a scaffold fix; the file stays in `ruff_paths`.
+- `scripts/lint-doc-links.py` is built by github-scaffold 1.25.4 and the repository does not edit it. ruff 0.17 reports PIE810 in it. `ruff.toml` ignores that rule on that file only, under the CI-067 deviation (review 2027-01-16, AND-SCAFFOLDLINT-001). Remove both with the scaffold bump that carries GS-MANAGED-001-T1 (AND-SCAFFOLDLINT-001-T2); if it has not landed by the review date, renew or drop the entry.
 - The image digest of Dependabot pull request #152 was one day old on 2027-01-02. Take it from 2027-01-08 (SC-DEP-006).
 - A POM with no licence, also through its parents, fails the licence gate. Gradle downloads parent POMs during `dependencies`, checked on 144 components of the fixture plus common libraries.
 - Dependabot clones submodules for every ecosystem, so each entry needs `registries: [github-private]`. A registry turns off external code, and the pip updater then rejects any requirements file (`unexpected_external_code`). That is why `scripts/` is a uv project with `override-dependencies` (AND-DEPPIP-001, done).
@@ -199,7 +199,7 @@ verifies both. The package is private, so pass `REGISTRY_TOKEN` with
 
 ## Next work
 
-- Owner: choose the PIE810 answer for `scripts/lint-doc-links.py` (see the pitfall); the ruff job stays red until then.
+- After the scaffold release with GS-MANAGED-001-T1: bump the scaffold and remove the PIE810 ignore (AND-SCAFFOLDLINT-001-T2, review 2027-01-16).
 - Owner: set `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets, then check one `upload-scans` run (AND-PIN-002-T3).
 - From 2027-01-08: take Dependabot #152 (SC-DEP-006).
 - Move the containerdevops pin when 6.28.0 is released.
