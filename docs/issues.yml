@@ -1545,7 +1545,7 @@ milestones:
           - CI-018
         tasks:
           - id: AND-NJORD-001-T1
-            status: open
+            status: done
             title: 'Settle the licence of the repository'
             instructions:
               files:

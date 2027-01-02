@@ -34,7 +34,7 @@
 | AND-RELEASEAPK-001 release signing | done. `scripts/assemble-release.sh` signs and `scripts/verify-release-apk.sh` compares the certificate of each APK with the release key. |
 | AND-AUDIT22-001 audit fixes | open: Maven scan on pull requests, Maestro image pipeline, mobsfscan StrandHogg, profile thresholds |
 | AND-PIN-002 commondevops v6.36.1 | T1 pins and T2 scan upload done, unreleased; T3 open: the owner sets `DEFECTDOJO_URL` and the `CF_ACCESS_*` secrets |
-| AND-NJORD-001 other owner | open: T1 licence, done by someone else |
+| AND-NJORD-001 other owner | done on the branch: Apache-2.0 with `NOTICE` (T1), `runs_on` (T2); T3 rejected |
 | AND-EMUREPORT-001 | T1 done; open until swangle is measured on a hosted runner |
 | AND-PARSEFUZZ-001 parser fuzzing | done. Atheris targets in `scripts/fuzz`, built from `.clusterfuzzlite/`, run by `scripts/run-fuzzers.sh` (devops-ci `fuzz` job, local CI). |
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking changes for callers
 
+- **Breaking.** The licence of the repository changes from MIT to Apache-2.0, with a `NOTICE` file (AND-NJORD-001-T1).
 - `android-emulator.yml` needs `packages: read` in the caller job's `permissions`. Without it GitHub refuses the whole workflow run. The private `android-maestro` package must also give the caller repository read access, or pass the `packages_token` secret.
 - `android-emulator.yml` fails a run with no executed device test and no `maestro_flows`. A `script` such as `./gradlew :app:testDebugUnitTest` no longer passes (AND-DES-03).
 - `android-release-apk.yml` needs a release tag: a tag run, or the new `release_tag` input. It fails unless the tag is annotated and SemVer, `CHANGELOG.md` has its section, and each APK has that `versionName` (REL-VER-003). `allow_untagged: true` builds without a tag (AND-BUG-07).
