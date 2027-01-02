@@ -41,6 +41,28 @@ jobs:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
+  # Sends the gitleaks, semgrep and supply-chain reports of this run, and the
+  # rescans of the published image, to DefectDojo (CI-071). It runs while the
+  # repository variable DEFECTDOJO_URL is set.
+  upload-scans:
+    needs: [security]
+    if: >-
+      ${{ !cancelled() && vars.DEFECTDOJO_URL != '' &&
+      (needs.security.result == 'success' || needs.security.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+      # The two names are the results_artifact values of the rescans above. No
+      # artifact built from a fixture app is named here.
+      pattern: "{common-*-results*,published-android-maestro-scan,published-posture-android-maestro}"
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
   # Old ci-run handoff versions that no release references (CDO-SWEEP-001). It
   # only lists them; a deletion needs delete: true and the maintainer's decision.
   registry:
